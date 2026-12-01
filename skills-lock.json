@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "data-designer": {
+      "source": "NVIDIA/skills",
+      "commit": "c0a412757e52d60cb427de92a06b878785801c71",
+      "sourceType": "github",
+      "skillPath": "skills/data-designer/SKILL.md",
+      "computedHash": "749726d8d5fa6ac9707e53496b74b564cdaa34329a585bdc662ac2651ad35ef8"
+    },
+    "rag-blueprint": {
+      "source": "NVIDIA/skills",
+      "commit": "c0a412757e52d60cb427de92a06b878785801c71",
+      "sourceType": "github",
+      "skillPath": "skills/rag-blueprint/SKILL.md",
+      "computedHash": "595b2e3f6acc8faf86f42151642c1c10eb4e3a2d9d8f9a94236874fc314ca5e5"
+    }
+  }
+}

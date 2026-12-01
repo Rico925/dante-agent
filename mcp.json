@@ -1,0 +1,43 @@
+{
+  "mcpServers": {
+    "calendar": {
+      "type": "http",
+      "url": "https://calendarmcp.googleapis.com/mcp/v1",
+      "auth": "google_oauth",
+      "note": "Developer Preview. Create the OAuth client in Google Cloud console and select 'Use this client for an AI-powered agent'."
+    },
+    "gmail": {
+      "type": "http",
+      "url": "https://gmailmcp.googleapis.com/mcp/v1",
+      "auth": "google_oauth"
+    },
+    "perplexity": {
+      "type": "http",
+      "url": "https://api.perplexity.ai/mcp",
+      "headers": { "Authorization": "Bearer ${PERPLEXITY_API_KEY}" }
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"],
+      "note": "Requires node (brew install node). First run downloads the package."
+    },
+    "stripe": {
+      "type": "http",
+      "url": "https://mcp.stripe.com",
+      "auth": "oauth_or_restricted_key",
+      "note": "Official remote server. Write tools (refunds etc.) must stay behind Royalguard."
+    },
+    "whatsapp": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["--directory", "~/whatsapp-mcp/whatsapp-mcp-server", "run", "main.py"],
+      "note": "lharries/whatsapp-mcp — LOCAL only. Go bridge (whatsmeow) + qrcode auth at first run. All messages stay in local SQLite. Personal-account automation violates WhatsApp ToS slightly — personal use at your own account's risk.",
+      "install": "run ./setup_mcps.sh"
+    },
+    "zoom": {
+      "type": "remote",
+      "note": "Zoom official MCP = build a General App in the Zoom Marketplace, then the MCP plugin exposes search_meetings / list_recordings. TODO(zoom-app): create app at marketplace.zoom.us, paste credentials into .env."
+    }
+  }
+}

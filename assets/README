@@ -1,0 +1,11 @@
+assets/README
+=============
+Drop files here (anything you legally own / created):
+
+1. dt_sting.mp3     2-3 second Devil-Trigger-style riff, played on Arrival.
+                    Any riff you own works; config.json -> assets.dt_sting
+2. sigil.png        Emblem image for the HUD centerpiece (Rebellion-style).
+
+Hint: free options — generate a 2s riff with any music AI tool using the
+prompt "200 BPM heavy rock riff, palm-muted E string, 2 seconds, dry mix",
+or borrow a DMC OST track for *personal* use only.

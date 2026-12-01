@@ -1,0 +1,14 @@
+# never commit: the encryption key and the DB together = no encryption,
+# .env holds the API keys. memory/ is created at runtime if missing.
+memory/
+.env
+.venv/
+__pycache__/
+node_modules/
+
+# local-only: runtime logs (chat history + a WhatsApp QR code live in here),
+# browser profile/cookies, macOS cruft, downloaded agent skills
+logs/
+.playwright-mcp/
+.DS_Store
+.agents/

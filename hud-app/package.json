@@ -1,0 +1,14 @@
+{
+  "name": "dante-hud",
+  "productName": "Dante",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dante HUD — desktop window over the local dante.server",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

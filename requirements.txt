@@ -1,0 +1,21 @@
+# Dante Agent requirements
+# Core brain + voice (works with just these)
+openai>=1.40.0            # OpenRouter is OpenAI-compatible
+python-dotenv>=1.0.0
+requests>=2.31.0          # Fish Audio HTTP fallback + MCP HTTP
+sounddevice>=0.4.6        # mic capture
+numpy>=1.26.0
+pydub>=0.25.1
+
+# Speech-to-text (local). Groq whisper is the zero-setup alternative.
+faster-whisper>=1.0.0
+
+# Perception (camera + face + voice print) — optional until enrollment
+# uniface[cpu]             # RetinaFace + ArcFace ONNX
+# faiss-cpu>=1.8.0         # face embedding index
+
+# MCP clients (Playwright runs via npx, needs node: brew install node)
+
+# Memory store — SQLCipher SQLite (encrypted at rest, WAL).
+# sqlcipher3's wheel ships its own libsqlcipher — no brew install needed.
+sqlcipher3>=0.5.0

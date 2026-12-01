@@ -1,0 +1,190 @@
+{
+  "voice": {
+    "provider": "fish-audio",
+    "model": "s2.1-pro-free",
+    "dante_reference_ids": {
+      "dante": "aaa89ce2004b45ddb7091ca9b0ca8dbf"
+    },
+    "vergil_reference_ids": {
+      "vergil": "63f658bb86514545ac0ad80396911555"
+    },
+    "active": "dante",
+    "alerts_voice": null,
+    "stream_sentences": true
+  },
+  "brain": {
+    "nvidia_fast_model": "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia_tool_model": "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia_dt_model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter_fast_model": "openai/gpt-oss-20b:nitro",
+    "openrouter_tool_model": "openai/gpt-oss-120b:exacto",
+    "openrouter_dt_model": "anthropic/claude-sonnet-4.6",
+    "openrouter_fallback": "deepseek/deepseek-chat",
+    "temperature": 0.8,
+    "max_history_turns": 12,
+    "nvidia_backup_fast_model": "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia_backup_tool_model": "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia_backup_dt_model": "nvidia/nemotron-3.5-bolt-e4b"
+  },
+  "perception": {
+    "face_match_threshold": 0.6,
+    "voice_match_threshold": 0.65,
+    "fusion_window_seconds": 10,
+    "dt_once_per_day": true,
+    "idle_palette": "white",
+    "dt_palette": "#910000 -> #ff0000"
+  },
+  "palette": {
+    "blood_red": "#CE1818",
+    "deep_crimson": "#910000",
+    "demon_black": "#010101",
+    "angel_teal": "#75DCD5",
+    "vergil_blue": "#397AAB",
+    "bone_white": "#FFFFFF",
+    "steel_gray": "#BCBCBC"
+  },
+  "styles": {
+    "Trickster": {
+      "color": "#75DCD5",
+      "ms_role": "Researcher",
+      "tools": [
+        "perplexity_ask",
+        "perplexity_computer_task",
+        "whatsapp_search_messages"
+      ],
+      "mood": "scout"
+    },
+    "Gunslinger": {
+      "color": "#CE1818",
+      "ms_role": "Worker/Specialist",
+      "tools": [
+        "playwright_browse",
+        "whatsapp_send_message"
+      ],
+      "mood": "fire"
+    },
+    "Royalguard": {
+      "color": "#910000",
+      "ms_role": "Critic/Governance",
+      "tools": [
+        "approve_deny_gate"
+      ],
+      "mood": "block"
+    },
+    "Shadow": {
+      "color": "#2F0D0C",
+      "ms_role": "Analyst",
+      "tools": [
+        "whatsapp_search_messages",
+        "gmail_search_threads",
+        "calendar_list_events",
+        "youtube_analytics",
+        "youtube_channel_stats"
+      ],
+      "mood": "read what you missed"
+    },
+    "Griffon": {
+      "color": "#BCBCBC",
+      "ms_role": "Facilitator",
+      "tools": [
+        "meetings_list_upcoming"
+      ],
+      "mood": "loud messenger"
+    },
+    "Lady": {
+      "color": "#397AAB",
+      "ms_role": "Worker (Finance Ops)",
+      "tools": [
+        "revenue_overview"
+      ],
+      "mood": "count the coins"
+    },
+    "Patty": {
+      "color": "#75DCD5",
+      "ms_role": "Worker (Personal/Life Ops)",
+      "tools": [
+        "calendar_create_event",
+        "whatsapp_send_message",
+        "playwright_browse",
+        "perplexity_search"
+      ],
+      "mood": "keeps him alive and fed"
+    },
+    "Nightmare": {
+      "color": "#640000",
+      "ms_role": "Background/Heavy job",
+      "tools": [
+        "openrouter_dt_model"
+      ],
+      "mood": "wake only for the big ones"
+    },
+    "Chronos": {
+      "color": "#E0C068",
+      "ms_role": "Scheduler",
+      "tools": [
+        "calendar_list_events",
+        "calendar_create_event",
+        "meetings_list_upcoming"
+      ],
+      "mood": "timekeeper"
+    },
+    "Archivist": {
+      "color": "#C0C0C0",
+      "ms_role": "Memory-Manager",
+      "tools": [
+        "gmail_search_threads",
+        "whatsapp_search_messages",
+        "perplexity_ask"
+      ],
+      "mood": "the record keeper"
+    },
+    "Trader": {
+      "color": "#2E8B57",
+      "ms_role": "Analyst",
+      "tools": [
+        "stock_market",
+        "perplexity_ask"
+      ],
+      "mood": "market merc"
+    }
+  },
+  "arrivals": {
+    "fun_tasks": [
+      "briefing",
+      "intel_drop",
+      "style_rank",
+      "devils_encore",
+      "shot_of_the_day"
+    ],
+    "first_arrival_of_day": "briefing",
+    "roulette_all_else": true
+  },
+  "special_lines": {
+    "intro": [
+      "This party's getting crazy! Let's rock!!",
+      "Jackpot!",
+      "I'm on the job \u2014 devil hunter at your service.",
+      "Sweet! Time to raise some hell.",
+      "Devil never cry... but he does kick ass.",
+      "Showtime! Try to keep up.",
+      "The legend never dies. Let's rock.",
+      "You brought a demon problem? Good. I brought style."
+    ],
+    "dt": [
+      "Devil Trigger. Things are about to get heavy.",
+      "Time to unleash the real me!",
+      "Feeding time. Full power!",
+      "This is what peak looks like, baby."
+    ],
+    "vergil": [
+      "Foolishness. Blue suits the serious work.",
+      "Might controls everything. Let's begin.",
+      "I need more power. Step aside.",
+      "You'll pay for that \u2014 with interest."
+    ]
+  },
+  "assets": {
+    "dt_sting": "assets/dt_sting.mp3",
+    "logo": "assets/sigil.png"
+  }
+}

@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DANTE — Devil May Cry OS</title>
+<!-- KaTeX: math renders like Claude's chat, not as plain text -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --blood:#CE1818; --crimson:#910000; --black:#010101;
+  --teal:#75DCD5; --vergil:#397AAB; --bone:#FFFFFF; --steel:#BCBCBC; --gold:#c9a227;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{ background:#000; color:var(--bone); font-family:'Segoe UI',system-ui,sans-serif;
+  overflow:hidden; }
+body::before{ content:''; position:fixed; inset:0; z-index:0;
+  background:radial-gradient(circle at 50% 40%, #640000ba 0%, #000 66%);
+  transition:background 1.2s; }
+body.vergil::before{ background:radial-gradient(circle at 50% 40%, #001a4dba 0%, #000 66%); }
+body.vergil{ --blood:#397AAB; --crimson:#0044cc; }
+body::after{ content:''; position:fixed; inset:0; z-index:60; pointer-events:none; opacity:.10;
+  background:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 4px);
+  mix-blend-mode:overlay; }
+
+/* ============ BOOT ============ */
+#boot{ position:fixed; inset:0; z-index:100; background:#000; display:flex;
+  flex-direction:column; align-items:center; justify-content:center; gap:24px;
+  transition:opacity .8s; }
+#boot.done{ opacity:0; pointer-events:none; }
+#boot .logo{ font-size:52px; letter-spacing:.34em; font-weight:300; color:var(--bone);
+  text-transform:uppercase; opacity:0; animation:flicker 2.2s .3s forwards; }
+#boot .sub{ color:var(--steel); letter-spacing:.5em; font-size:11px; opacity:0;
+  animation:rise 1.4s 1.5s forwards; }
+#boot .line{ width:min(430px,72vw); height:2px; background:#ffffff14; overflow:hidden }
+#boot .line i{ display:block; height:100%; width:0; background:var(--blood);
+  box-shadow:0 0 14px var(--blood); animation:fill 2.4s 1s forwards; }
+@keyframes flicker{ 0%{opacity:0} 10%{opacity:.6} 16%{opacity:.2} 24%{opacity:.9}
+  30%{opacity:.3} 70%{opacity:1} 100%{opacity:1} }
+@keyframes rise{ to{ opacity:.95; letter-spacing:.7em } }
+@keyframes fill{ to{ width:100% } }
+
+/* ============ SHELL ============ */
+#hud{ position:fixed; inset:0; z-index:1; display:none;
+  grid-template-columns:280px 1fr 330px; grid-template-rows:50px 1fr 118px;
+  gap:10px; padding:10px; }
+#hud.on{ display:grid }
+
+#topbar{ grid-column:1/4; display:flex; align-items:center; gap:12px;
+  border:1px solid #ffffff10; background:#05030270; padding:0 14px;
+  backdrop-filter:blur(4px) }
+.brand{ font-family:Georgia,serif; letter-spacing:.3em; font-size:13px;
+  white-space:nowrap }
+.brand b{ color:var(--blood) }
+.chip{ font-size:10px; letter-spacing:.16em; color:var(--steel);
+  border:1px solid #ffffff14; padding:4px 9px; text-transform:uppercase; white-space:nowrap }
+.dot{ width:7px; height:7px; border-radius:50%; background:#555; display:inline-block;
+  margin-right:6px }
+.dot.ok{ background:var(--teal); box-shadow:0 0 10px var(--teal) }
+.dot.bad{ background:var(--blood); box-shadow:0 0 10px var(--blood) }
+.dot.idle{ background:#555 }
+/* blocked ≠ alarm: status chips stay quiet, buttons carry the attention */
+.chip .dot.bad{ background:#6e3a3a; box-shadow:none }
+.chip:has(.dot.bad){ color:#8a6666 }
+/* companion — original Dante sigil; every state is a real pipeline event */
+#companion{ display:flex; align-items:center; gap:7px; border:1px solid #ffffff14;
+  background:#05020266; padding:3px 9px; min-width:124px; cursor:default;
+  flex:none }
+#companion svg{ width:16px; height:16px; flex:none; overflow:visible }
+.cm-ring{ fill:#160404; stroke:var(--steel); stroke-width:1.1;
+  transition:stroke .25s, fill .25s }
+.cm-blade,.cm-guard{ stroke:var(--bone); stroke-width:1.3; stroke-linecap:round;
+  opacity:.85 }
+.cm-ember{ fill:var(--steel); transition:fill .25s }
+.cm-label{ font-size:9px; letter-spacing:.14em; color:var(--steel);
+  white-space:nowrap; text-transform:uppercase }
+#companion[data-state="idle"]{ opacity:.82 }
+#companion[data-state="listening"] .cm-ring{ stroke:var(--bone) }
+#companion[data-state="listening"] .cm-ember{ fill:var(--blood);
+  animation:cmbeat 1s ease-in-out infinite }
+#companion[data-state="listening"] .cm-label{ color:var(--bone) }
+#companion[data-state="analyzing"] .cm-ring{ stroke:var(--blood);
+  stroke-dasharray:3 2; animation:cmscan 1.6s linear infinite }
+#companion[data-state="analyzing"] .cm-ember{ fill:var(--blood) }
+#companion[data-state="analyzing"] .cm-label{ color:#e0a0a0 }
+#companion[data-state="speaking"] .cm-ring{ stroke:var(--teal) }
+#companion[data-state="speaking"] .cm-ember{ fill:var(--teal);
+  animation:cmbeat .55s ease-in-out infinite }
+#companion[data-state="speaking"] .cm-label{ color:var(--teal) }
+#companion[data-state="unavailable"]{ opacity:.5 }
+#companion[data-state="unavailable"] .cm-ring{ stroke-dasharray:2 3 }
+#companion[data-state="unavailable"] .cm-label{ color:#8a6666 }
+@keyframes cmbeat{ 0%,100%{ r:1.1 } 50%{ r:1.75 } }
+@keyframes cmscan{ to{ stroke-dashoffset:-10 } }
+@media (prefers-reduced-motion: reduce){
+  #companion *{ animation:none !important; transition:none !important }
+}
+#spacer{flex:1}
+button.tbtn{ background:none; border:1px solid #ffffff20; color:var(--steel);
+  font-size:10px; letter-spacing:.18em; padding:5px 11px; cursor:pointer;
+  text-transform:uppercase; transition:.2s; white-space:nowrap }
+button.tbtn:hover{ color:var(--bone); border-color:var(--blood) }
+
+.panel{ border:1px solid #ffffff10; background:#07040570; padding:12px;
+  backdrop-filter:blur(5px); overflow:hidden; display:flex; flex-direction:column }
+.panel h3{ font-size:10px; letter-spacing:.32em; color:var(--steel);
+  text-transform:uppercase; margin-bottom:9px; flex:none }
+.panel h3 span{ color:var(--blood) }
+
+/* left: missions */
+#missions{ display:flex; flex-direction:column; gap:8px; overflow-y:auto; scrollbar-width:none }
+.mission{ border:1px solid #ffffff10; border-left:3px solid var(--c,var(--blood));
+  padding:8px 11px; background:#ffffff04; animation:slidein .5s both; flex:none }
+.mission .t{ font-size:12.5px; letter-spacing:.02em }
+.mission .s{ font-size:10px; color:var(--steel); margin-top:4px; letter-spacing:.08em }
+.rank{ float:right; font-family:Georgia,serif; font-size:15px; color:var(--gold) }
+@keyframes slidein{ from{ transform:translateX(-14px); opacity:0 } }
+
+/* ============ CENTER: SIGIL + CHAT ============ */
+#stage{ gap:9px }
+#sigilrow{ flex:none; display:flex; align-items:center; justify-content:center;
+  gap:16px; height:118px }
+.ringwrap{ position:relative; width:104px; height:104px; flex:none }
+.ring{ position:absolute; inset:0; border-radius:50%; border:1px solid #ffffff1c }
+.r1{ animation:spin 14s linear infinite }
+.r2{ inset:8%; border-style:dashed; border-color:#ffffff10;
+  animation:spin 9s linear reverse infinite }
+.r3{ inset:17%; animation:spin 22s linear infinite }
+.sigil{ position:absolute; inset:26%; display:flex; align-items:center;
+  justify-content:center; font-size:26px; text-shadow:0 0 18px var(--blood) }
+.core{ position:absolute; inset:38%; border-radius:50%;
+  background:radial-gradient(circle,#ff000055,transparent 70%);
+  animation:corepulse 3.4s ease-in-out infinite }
+body.raw .core{ background:radial-gradient(circle,#ff0000aa,transparent 72%);
+  animation:corepulse 1s ease-in-out infinite }
+@keyframes spin{ to{ transform:rotate(360deg) } }
+@keyframes corepulse{ 0%,100%{ transform:scale(.92); opacity:.5 }
+  50%{ transform:scale(1.08); opacity:1 } }
+#state-chip{ font-size:10px; letter-spacing:.42em; color:var(--steel);
+  text-transform:uppercase }
+
+/* pipeline strip */
+#pipeline{ flex:none; display:flex; gap:6px; keep:none }
+.pstep{ flex:1; border:1px solid #ffffff10; padding:6px 8px; font-size:9.5px;
+  letter-spacing:.14em; color:#666; text-transform:uppercase; text-align:center;
+  transition:.25s; position:relative }
+.pstep small{ display:block; color:#444; font-size:9px; margin-top:2px;
+  letter-spacing:.02em; text-transform:none }
+.pstep.on{ color:var(--bone); border-color:var(--blood);
+  box-shadow:0 0 12px #91000033 }
+.pstep.done{ color:var(--teal); border-color:#75DCD555 }
+.pstep.on small, .pstep.done small{ color:var(--steel) }
+
+/* chat — the centerpiece */
+#chat{ flex:1; border:1px solid #ffffff0d; background:#ffffff03; padding:9px 12px;
+  overflow-y:auto; scrollbar-width:none; font-size:12.5px; line-height:1.62 }
+#chat div{ overflow-wrap:anywhere; margin-bottom:5px }
+.gg{ color:var(--bone); }
+.dante{ color:var(--steel) }
+.dante b{ color:var(--blood); font-weight:600 }
+.sys{ color:#7f6f72; font-style:italic }
+.vname{ color:#397AAB; text-shadow:0 0 12px #0044cc }
+.me b{ color:var(--teal) }
+.agent b{ color:var(--gold) }
+#chatwrap{ position:relative }
+#typing{ position:absolute; right:14px; top:-18px; font-size:9.5px;
+  letter-spacing:.2em; color:var(--steel); opacity:0; transition:.2s }
+#typing.on{ opacity:.9 }
+.chatinput{ flex:none; display:flex; gap:8px }
+.chatinput input{ flex:1; background:#ffffff06; border:1px solid #ffffff14;
+  color:var(--bone); padding:10px 13px; font-size:13px; outline:none }
+.chatinput input:focus{ border-color:var(--blood) }
+#btn-mic.micrec{ border-color:var(--blood); color:var(--bone);
+  background:#91000033; animation:micpulse 1.1s infinite }
+@keyframes micpulse{ 0%,100%{ box-shadow:0 0 4px #91000055 }
+  50%{ box-shadow:0 0 16px #910000cc } }
+
+/* right: squad */
+#cards{ display:flex; flex-direction:column; gap:6px; overflow-y:auto; scrollbar-width:none }
+.card{ display:flex; align-items:center; gap:9px; padding:7px 9px; flex:none;
+  border:1px solid #ffffff0a; background:#ffffff03; cursor:pointer; transition:.25s }
+.card:hover{ background:#ffffff09 }
+.card .ic{ width:28px; height:28px; flex:none; display:flex; align-items:center;
+  justify-content:center; font-size:14px; border-radius:4px;
+  background:color-mix(in srgb, var(--c) 22%, transparent);
+  border:1px solid color-mix(in srgb, var(--c) 55%, transparent) }
+.card .nm{ font-size:12.5px }
+.card .ro{ font-size:9px; color:var(--steel); letter-spacing:.12em; margin-top:2px }
+.card .st{ margin-left:auto; font-size:8.5px; letter-spacing:.18em; color:#666;
+  text-transform:uppercase }
+.card.on{ border-color:var(--c) } .card.on .st{ color:var(--c) }
+.card.busy .st{ animation:blink 1s infinite }
+@keyframes blink{ 50%{opacity:.25} }
+
+/* ============ BOTTOM ============ */
+#bottom{ grid-column:1/4; display:grid; grid-template-columns:280px 1fr 330px; gap:10px }
+#gaugebox{ flex-direction:row; gap:12px; align-items:center }
+.gauge{ flex:1 }
+.gauge .lbl{ display:flex; justify-content:space-between; font-size:9px;
+  letter-spacing:.2em; color:var(--steel); margin-bottom:4px; text-transform:uppercase }
+.meter{ height:8px; background:#ffffff0c; position:relative; overflow:hidden }
+.meter i{ position:absolute; inset:0 100% 0 0; background:var(--blood);
+  box-shadow:0 0 10px var(--blood); transition:right 1s }
+#rankmeter .meter i{ background:linear-gradient(90deg,#555,#c9a227);
+  box-shadow:0 0 10px #c9a22788 }
+#telemetry .trow{ display:flex; justify-content:space-between; font-size:10px;
+  letter-spacing:.1em; color:var(--steel); padding:4px 2px;
+  border-bottom:1px dashed #ffffff0a }
+#telemetry .trow b{ color:var(--bone) }
+
+/* ============ ROYALGUARD QUEUE ============ */
+#rg{ position:fixed; right:12px; bottom:132px; z-index:40; width:286px;
+  border:1px solid var(--crimson); background:#0a0303cc; padding:11px;
+  backdrop-filter:blur(6px); transform:translateX(130%); transition:transform .5s }
+#rg.on{ transform:none }
+#rg h3{ font-size:10px; letter-spacing:.28em; color:#f88; margin-bottom:7px }
+.hold{ font-size:11.5px; margin:5px 0; line-height:1.5 }
+.hold small{ color:var(--steel) }
+.hold button{ background:none; border:1px solid #ffffff22; color:var(--bone);
+  padding:3px 10px; font-size:10px; cursor:pointer; margin-right:6px }
+.hold button.ok{ border-color:var(--blood); color:var(--blood) }
+.hold button:hover{ background:#91000022 }
+
+/* ============ VAULT ============ */
+#vault{ position:fixed; left:12px; bottom:132px; z-index:45; width:270px; display:none;
+  border:1px solid var(--crimson); background:#050303e0; padding:9px;
+  backdrop-filter:blur(6px) }
+#vault .vhead{ display:flex; justify-content:space-between; margin-bottom:7px }
+#vault-title{ font-size:9.5px !important; letter-spacing:.22em !important; color:var(--steel) }
+#vault-player{ aspect-ratio:16/9; background:#000 }
+#vault .vrow{ display:flex; gap:5px; margin-top:7px }
+#vault .vrow .tbtn{ padding:3px 7px; font-size:9px }
+
+/* ============ FLASHES ============ */
+.flash{ position:fixed; inset:0; z-index:70; display:flex; align-items:center;
+  justify-content:center; pointer-events:none; opacity:0 }
+.flash.go{ animation:rankpop 1.5s ease-out }
+.flash span{ font-family:Georgia,serif; font-size:20vmin; color:var(--gold);
+  text-shadow:0 0 60px #c9a227 }
+body.dt .flash.dtflash span{ color:var(--blood); text-shadow:0 0 70px var(--blood) }
+@keyframes rankpop{ 0%{opacity:0; transform:scale(.6)} 18%{opacity:1} 70%{opacity:1}
+  100%{opacity:0; transform:scale(1.22)} }
+body.dt::before{ background:radial-gradient(circle at 50% 40%, #b40000e0 0%, #000 70%); }
+body.vergil .sigil{ text-shadow:0 0 18px var(--teal) }
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="logo">D a n t e</div>
+  <div class="sub">DEVIL MAY CRY OS &nbsp;·&nbsp; DEVIL HUNTING DIVISION</div>
+  <div class="line"><i></i></div>
+  <button class="tbtn" id="boot-enter" style="margin-top:20px;padding:11px 30px;font-size:13px;
+      border-color:#910000;color:var(--bone)"
+          onclick="introStart()">😈 &nbsp;ENTER — LET'S ROCK</button>
+  <button class="tbtn" style="padding:8px 20px" onclick="finishBoot()">Enter quietly (no intro)</button>
+</div>
+
+<!-- INTRO: devil-trigger music + iconic line, then real processing -->
+<div id="intro" style="position:fixed;inset:0;z-index:95;background:#000;display:none;
+     flex-direction:column;align-items:center;justify-content:center;gap:30px;
+     transition:opacity 1s">
+  <div id="intro-line" style="font-family:Georgia,serif;font-size:min(4.5vmin,30px);
+       letter-spacing:.06em;color:var(--bone);text-align:center;max-width:70vw;
+       min-height:2.4em;text-shadow:0 0 24px #91000088"></div>
+  <div style="width:min(430px,72vw);height:2px;background:#ffffff14;overflow:hidden">
+    <i id="intro-bar" style="display:block;height:100%;width:0;background:var(--blood);
+       box-shadow:0 0 14px var(--blood);transition:width 1.2s"></i>
+  </div>
+  <div style="font-size:10px;letter-spacing:.4em;color:#666;text-transform:uppercase"
+       id="intro-sub">&nbsp;</div>
+</div>
+
+<div id="hud">
+  <div id="topbar">
+    <div class="brand">DANTE <b>·</b> DMC OS</div>
+    <div class="chip"><span id="dot_cam" class="dot idle"></span><span id="txt_cam">CAM NO LINK</span></div>
+    <div class="chip"><span id="dot_mic" class="dot idle"></span><span id="txt_mic">MIC NO LINK</span></div>
+    <div class="chip">BRAIN · <b id="model-name">IDLE</b></div>
+    <div id="companion" data-state="idle" role="status" aria-live="polite"
+         aria-label="Dante companion: idle" title="Dante companion — idle">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path class="cm-ring" d="M12 1.8 20.6 6.6v9.4L12 22.2 3.4 16V6.6z"/>
+        <path class="cm-blade" d="M12 6.2v7.2"/>
+        <path class="cm-guard" d="M8.9 9.1h6.2"/>
+        <circle class="cm-ember" cx="12" cy="16.2" r="1.1"/>
+      </svg>
+      <span class="cm-label" id="cm-label">IDLE</span>
+    </div>
+    <div id="spacer"></div>
+    <button class="tbtn" onclick="toggleDT()">Devil Trigger</button>
+    <button class="tbtn" onclick="openVault('music')">♫ Music</button>
+    <button class="tbtn" onclick="openVault('lines')">🗣 Dante Lines</button>
+    <button class="tbtn" onclick="toggleTheme()">Vergil Mode</button>
+    <button class="tbtn" onclick="toggleMissionView()">🖥 Mission View</button>
+    <button class="tbtn" onclick="srank()">S-Rank</button>
+    <button class="tbtn" id="btn-sound" onclick="toggleSound()">🔊 SFX</button>
+  </div>
+
+  <!-- MISSION VIEW: watch the agent's screen while it works -->
+  <div id="missionView" style="display:none;position:fixed;top:60px;right:14px;z-index:999;
+       background:#0a0a0a;border:1px solid var(--teal);border-radius:10px;padding:8px;">
+    <div style="font-size:10px;color:var(--teal);margin-bottom:4px">
+      🖥 MISSION VIEW — what the agent sees <span class="sys">(live, 2s refresh)</span></div>
+    <div id="missionGoal" style="font-size:11px;color:var(--bone);margin:4px 0 6px"></div>
+    <div id="missionPlan" style="font-size:10px;max-height:96px;overflow-y:auto;margin-bottom:6px"></div>
+    <div id="missionBoard" style="font-size:9.5px;color:var(--steel);max-height:110px;overflow-y:auto;margin-bottom:6px"></div>
+    <img id="missionImg" src="/hud/sparks/live.png" width="420"
+         style="border-radius:6px;display:block">
+    <div id="missionShotAge" style="font-size:9px;color:#666;letter-spacing:.12em;margin-top:4px"></div>
+    <div id="missionPh" style="display:none;padding:28px 12px;text-align:center;color:#666;font-size:10px;letter-spacing:.24em">
+      NO ACTIVE MISSION<br>
+      <span style="font-size:9px;color:#555;letter-spacing:.1em">the live screen appears only while a task is browsing</span></div>
+  </div>
+
+  <div class="panel" style="padding:11px">
+    <h3>Mission Board <span id="mission-count"></span></h3>
+    <div id="missions"></div>
+  </div>
+
+  <div class="panel" id="stage">
+    <div id="sigilrow">
+      <div class="ringwrap">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <div class="core"></div><div class="sigil">⚔</div>
+      </div>
+      <div>
+        <div id="state-chip">IDLE — WAITING FOR MASTER</div>
+        <div style="font-size:10px;color:#666;letter-spacing:.2em;margin-top:5px"
+             id="agent-chip"></div>
+      </div>
+    </div>
+    <div id="pipeline">
+      <div class="pstep" id="ps-intent">1 · Intent<small>parse the ask</small></div>
+      <div class="pstep" id="ps-route">2 · Route<small>pick the agent</small></div>
+      <div class="pstep" id="ps-exec">3 · Execute<small>tool calls</small></div>
+      <div class="pstep" id="ps-res">4 · Result<small>style-ranked</small></div>
+    </div>
+    <div id="chatwrap" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div id="typing">thinking🩸</div>
+      <div id="chat"></div>
+    </div>
+    <div class="chatinput">
+      <input id="cli" placeholder='Talk to Dante… ("research dmc5", "analyze my spending", "plan my weekend", "jackpot")'
+             onkeydown="if(event.key==='Enter')send()">
+      <button class="tbtn" id="btn-mic" onclick="toggleMic()" title="Voice input">🎙 MIC</button>
+      <button class="tbtn" onclick="send()">Send</button>
+    </div>
+  </div>
+
+  <div class="panel" style="padding:11px">
+    <h3>Squad <span>MS-role → DMC face</span></h3>
+    <div id="cards"></div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel" id="gaugebox">
+      <div class="gauge">
+        <div class="lbl"><span>DT Gauge</span><span id="dt-pct">64%</span></div>
+        <div class="meter"><i id="dt-fill" style="right:36%"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="lbl"><span>Token Budget</span><span id="tok-pct">18%</span></div>
+        <div class="meter"><i id="tok-fill" style="right:82%"></i></div>
+      </div>
+    </div>
+    <div class="panel" id="rankmeter">
+      <div class="lbl" style="display:flex;justify-content:space-between;font-size:9px;
+           letter-spacing:.2em;color:var(--steel);text-transform:uppercase">
+        <span>Style Rank — session</span><span id="rank-chip">D</span>
+      </div>
+      <div class="meter"><i id="rank-fill" style="right:94%"></i></div>
+    </div>
+    <div class="panel" id="telemetry" style="padding:8px 12px">
+      <div class="trow"><span>CAMERA</span><b id="t-cam">NOT CONNECTED</b></div>
+      <div class="trow"><span>MIC</span><b id="t-mic">NOT CONNECTED</b></div>
+      <div class="trow"><span>ENROLLMENT</span><b>0 faces · 0 voices</b></div>
+      <div class="trow" style="border:none"><span>MODE</span><b id="t-mode">DEMO</b></div>
+    </div>
+  </div>
+</div>
+
+<div id="rg">
+  <h3>🛡 Royalguard — Approval Queue</h3>
+  <div class="hold">Send WhatsApp → <b>Mom</b><br>
+    <small>"Running 10 min late. Chill, I'm immortal."</small>
+    <div style="margin-top:6px">
+      <button class="ok" onclick="approve(this)">ALLOW</button>
+      <button onclick="approve(this)">DENY</button>
+    </div>
+  </div>
+</div>
+
+<div id="vault">
+  <div class="vhead">
+    <div class="chip" id="vault-title">—</div>
+    <button class="tbtn" style="padding:2px 8px" onclick="closeVault()">✕</button>
+  </div>
+  <div id="vault-player"></div>
+  <div class="vrow">
+    <button class="tbtn" onclick="openVault('music')">Subhuman</button>
+    <button class="tbtn" onclick="openVault('lines')">Voice Lines</button>
+    <button class="tbtn" onclick="openVault('mock')">Mocking</button>
+  </div>
+</div>
+
+<div class="flash" id="rankflash"><span>S</span></div>
+<div class="flash dtflash" id="dtflash"><span>&#128532;</span></div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+/* ================= DATA ================= */
+const SQUAD = [
+  {n:'Trickster', r:'Researcher', ic:'⚡', c:'#75DCD5', tool:'perplexity_search',
+   say:"Scout report's in — three sources, one crossword. You're welcome."},
+  {n:'Shadow', r:'Analyst', ic:'🌑', c:'#2F0D0C', tool:'gmail_search_threads',
+   say:"Found the pattern. It's not spending — it's subscriptions. Three of 'em."},
+  {n:'Gunslinger', r:'Worker', ic:'🔫', c:'#CE1818', tool:'playwright_browse',
+   say:"Target acquired, form filled, shot fired. Clean."},
+  {n:'Griffon', r:'Facilitator', ic:'🐦', c:'#BCBCBC', tool:'meetings_list_upcoming',
+   say:"One meeting at 15:00. I'd bring coffee. Or stakes."},
+  {n:'Lady', r:'Finance', ic:'💰', c:'#397AAB', tool:'revenue_overview',
+   say:"Revenue: paid and pending, both countable. Numbers don't lie. Neither do I."},
+  {n:'Patty', r:'Life Ops', ic:'🍰', c:'#75DCD5', tool:'calendar_create_event',
+   say:"Dinner is NOT pizza. Walk is 20 minutes. No arguments."},
+  {n:'Royalguard', r:'Critic', ic:'🛡', c:'#910000', tool:'approve_deny_gate',
+   say:"Held. You weren't supposed to fire that. Proven right, as usual."},
+  {n:'Nightmare', r:'Background', ic:'😈', c:'#640000', tool:'openrouter (DT)',
+   say:"The heavy job sleeps. Wake it and it works."},
+];
+const MISSIONS = [
+  {t:'Morning board briefing', s:'GRIFFON · calendar + mail', c:'#BCBCBC', k:'A'},
+  {t:'Intel: agent frameworks 2026', s:'TRICKSTER · perplexity', c:'#75DCD5', k:'S'},
+  {t:'Revenue snapshot wb/m-1', s:'LADY · stripe', c:'#397AAB', k:'B'},
+  {t:'Weekend plan + groceries', s:'PATTY · life ops', c:'#75DCD5', k:'A'},
+];
+const DANTE_CHAT = [
+  "That API's free tier? Finally. MY kind of plan.",
+  "Style rank today... S. Don't make me say it twice.",
+  "All work and no pizza makes Dante a dull devil.",
+  "Okay, who ordered the parking ticket?",
+];
+/* embeddable-first candidates; onError auto-falls to the next */
+const VAULTS = {
+  music:{ t:'DANTE\'S BATTLE THEME — DMC5 OST', ids:['jozqnG_32i0','NCpOsUzM0Fw','TShWvOrGspA'] },
+  lines:{ t:'DANTE VOICELINES — DMC5',           ids:['ngRyoAQWCyw','JfDyK6a_EG0'] },
+  mock: { t:'DANTE MOCKING HIS ENEMIES — DMC1–5', ids:['YKNOAfFoJeU','4RgKJi-7fb8'] },
+};
+
+let DT=false, THEME='dante', rankIdx=0, ytReady=false, vaultPlayer=null, vaultSeq=[];
+const $=s=>document.querySelector(s);
+const RANKS=['D','C','B','A','S','SSadistic!!'];
+
+/* ================= RENDER ================= */
+$('#missions').innerHTML = MISSIONS.map(m=>`
+  <div class="mission" style="--c:${m.c}"><span class="rank">${m.k}</span>
+  <div class="t">${m.t}</div><div class="s">${m.s}</div></div>`).join('');
+$('#mission-count').textContent = MISSIONS.length+' tracks';
+$('#cards').innerHTML = SQUAD.map(a=>`
+  <div class="card" id="card-${a.n}" style="--c:${a.c}" title="${a.tool}">
+    <div class="ic">${a.ic}</div>
+    <div><div class="nm">${a.n}</div><div class="ro">${a.r.toUpperCase()}</div></div>
+    <div class="st" id="st-${a.n}">IDLE</div></div>`).join('');
+
+/* markdown + math: escape HTML first, then Claude-style formatting.
+   Single-$ math deliberately OFF — it would eat money amounts like "$100 ... $250". */
+const md=s=>{
+  s=String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  s=s.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre style="white-space:pre-wrap">'+c.replace(/^\w*\n/,'')+'</pre>');
+  s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+  s=s.replace(/(^|[^*\w])\*([^*\n]+)\*/g,'$1<i>$2</i>');
+  return s.replace(/\n/g,'<br>');
+};
+function log(html, cls='dante'){
+  const el=$('#chat');
+  el.insertAdjacentHTML('beforeend', `<div class="${cls}">${html}</div>`);
+  const last=el.lastElementChild;
+  if(window.renderMathInElement){
+    try{ renderMathInElement(last,{delimiters:[
+      {left:'$$',right:'$$',display:true},
+      {left:'\\[',right:'\\]',display:true},
+      {left:'\\(',right:'\\)',display:false}],throwOnError:false}); }catch(e){}
+  }
+  el.scrollTop=el.scrollHeight;
+}
+const setCard=(n,st,busy=false)=>{ const c=$('#card-'+n); if(!c)return;
+  c.classList.toggle('on',st!=='IDLE'); c.classList.toggle('busy',busy);
+  $('#st-'+n).textContent=st; };
+const chip=(id,txt)=>{$(id).innerHTML=txt;};
+const dot=(id,cls)=>{$(id).className='dot '+cls;};
+function pipeline(step){
+  const ord=['intent','route','exec','res'];
+  const cur = step==='reset' ? -1 : ord.indexOf(step);
+  ord.forEach((s,i)=>{
+    const el=$('#ps-'+s);
+    el.classList.remove('on','done');
+    if(step==='reset') return;
+    if(i<cur) el.classList.add('done'); else if(i===cur) el.classList.add('on');
+  });
+}
+function resetPipelineLabels(){
+  ['intent','route','exec','res'].forEach(s=>
+    $('#ps-'+s+' small').textContent={intent:'parse the ask',route:'pick the agent',exec:'tool calls',res:'style-ranked'}[s]);
+}
+function rankUp(){
+  rankIdx=Math.min(rankIdx+1, RANKS.length-1);
+  $('#rank-chip').textContent=RANKS[rankIdx];
+  $('#rank-fill').style.right=(100-rankIdx*22)+'%';
+}
+function typeOn(){ $('#typing').classList.add('on'); }
+function typeOff(){ $('#typing').classList.remove('on'); }
+
+/* ================= DT / THEME / FLASH ================= */
+function toggleDT(force){
+  DT = force!==undefined?force:!DT;
+  fetch('/dt',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({on:DT})}).catch(()=>{});   // server swaps the OpenRouter model
+  document.body.classList.toggle('raw',DT);
+  document.body.classList.toggle('dt',DT);
+  $('#model-name').textContent = DT?'DEVIL TRIGGER':'FAST';
+  $('#t-mode').textContent = DT?'DEMO 😈 (frontier brain)':'DEMO';
+  $('#state-chip').textContent = DT?'RAW — HEAVY BRAIN':'IDLE';
+  log(DT
+    ? '<b>DEVIL TRIGGER.</b> '+(DANTE_LINES.dt||'Frontier brain engaged. Gauge 96%. Think bigger.')
+    : '<b>DT released.</b> "(unwinds) Jackpot."');
+  if(DT){ const f=$('#dtflash'); f.classList.add('go');
+    setTimeout(()=>f.classList.remove('go'),1600); rankUp(); }
+  setTimeout(gambit,350);
+}
+function toggleTheme(){
+  THEME = THEME==='dante'?'vergil':'dante';
+  document.body.classList.toggle('vergil',THEME==='vergil');
+  fetch('/vergil',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({on:THEME==='vergil'})});   // voice follows the theme
+  log(THEME==='vergil'
+    ?'"Foolishness. Blue suits the serious work."'
+    :'"Actually... kinda missed the red."');
+}
+function srank(){
+  const f=$('#rankflash'); f.classList.remove('go'); void f.offsetWidth;
+  f.classList.add('go'); rankUp();
+  SQUAD.slice(0,3).forEach((a,i)=>setTimeout(()=>setCard(a.n,'RUN',true), i*240));
+  setTimeout(()=>SQUAD.slice(0,3).forEach(a=>setCard(a.n,'DONE')),1800);
+  setTimeout(()=>SQUAD.slice(0,3).forEach(a=>setCard(a.n,'IDLE')),2500);
+}
+function gambit(){
+  setCard('Shadow','RUN',true); setTimeout(()=>setCard('Shadow','DONE'),1500);
+  setCard('Trickster','RUN',true); setTimeout(()=>setCard('Trickster','DONE'),2100);
+  setTimeout(()=>$('#rg').classList.add('on'),800);
+  setTimeout(()=>$('#rg').classList.remove('on'),6300);
+}
+function approve(btn){
+  const ok=btn.classList.contains('ok');
+  btn.closest('.hold').innerHTML = ok
+    ?'✅ <b style="color:var(--blood)">ALLOWED</b> — fired.'
+    :'⛔ <b style="color:var(--teal)">DENIED</b> — Royalguard held.';
+  log(ok?'<b>Royalguard:</b> send approved and executed.'
+        :'<b>Royalguard:</b> send denied. Draft kept, no hard feelings.');
+}
+
+/* ================= THE PROCESSOR — real brains via /ask ================= */
+/* =-= COMPANION: one small mark, four truthful states =-=
+   listening  <- SpeechRecognition onstart / onend / onerror
+   speaking   <- the real <audio> element's playing/ended/pause/error
+   analyzing  <- server tool activity while playwright_browse runs
+   unavailable<- the capability is actually missing (no Web Speech / mic denied) */
+const CM = {listening:false, speaking:false, analyzing:false,
+            micCap:'ok', shotAge:null, shotFresh:false};
+const CM_LABEL = {idle:'IDLE', listening:'LISTENING',
+                  analyzing:'ANALYZING SCREEN', speaking:'SPEAKING',
+                  unavailable:'UNAVAILABLE'};
+function cmAge(s){
+  if(s==null) return '';
+  if(s<60) return Math.round(s)+'s';
+  if(s<3600) return Math.round(s/60)+'m';
+  if(s<86400) return Math.round(s/3600)+'h';
+  return Math.round(s/86400)+'d';
+}
+function renderCompanion(){
+  const el=$('#companion'); if(!el) return;
+  let st='idle', detail='';
+  if(CM.speaking) st='speaking';
+  else if(CM.listening) st='listening';
+  else if(CM.analyzing) st='analyzing';
+  else if(CM.micCap!=='ok'){
+    st='unavailable'; detail = CM.micCap==='denied' ? 'MIC DENIED' : 'NO WEB SPEECH';
+  } else if(CM.shotAge!=null){
+    detail=(CM.shotFresh?'SCREEN · ':'SCREEN STALE · ')+cmAge(CM.shotAge)+' AGO';
+  }
+  el.dataset.state=st;
+  const label=CM_LABEL[st]+(detail?' · '+detail:'');
+  $('#cm-label').textContent=label;
+  el.setAttribute('aria-label','Dante companion: '+label.toLowerCase());
+  el.title='Dante companion — '+label.toLowerCase();
+}
+renderCompanion();
+let MODE='DEMO';
+let DANTE_LINES={};                        // special lines from the server
+async function fetchState(){
+  try{
+    const r=await fetch('/state'); const d=await r.json();
+    MODE=d.mode||'DEMO';
+    DANTE_LINES={intro:d.special_line, dt:d.dt_line};
+    $('#model-name').textContent = d.devil_trigger?'DEVIL TRIGGER'
+      :(MODE==='LIVE'?'FAST':'DEMO');
+    const brainName = (d.brain==='nvidia'?'NVIDIA':(d.brain==='gemini'?'GEMINI':(d.brain==='openrouter'?'OPENROUTER':'')));
+    $('#t-mode').textContent = MODE==='LIVE'
+      ?('LIVE — brain via '+(brainName||'NVIDIA'))
+      :'DEMO — no brain key yet';
+    log(MODE==='LIVE'
+      ?`<b style="color:#7f6f72">Brain link: LIVE via <b>${brainName}</b>.</b> Every question goes through it now.`
+      :'<b style="color:#7f6f72">Brain link: DEMO.</b> Add the brain key (NVIDIA_API_KEY) to ~/dante-agent/.env to go live.', 'sys');
+  }catch(e){ /* server not up — stay DEMO, honest */ }
+}
+async function speakReply(text){
+  if(!soundOn){ CM.speaking=false; renderCompanion(); return; }  // 🔇 respected
+  try{
+    const r=await fetch('/speak',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    if(!r.ok){ CM.speaking=false; renderCompanion(); return; }
+    const voice=r.headers.get('X-Dante-Voice')||'unknown';
+    const vLabel = voice.startsWith('fish') ? 'DANTE CLONE (Fish Audio)'
+      : voice==='edge-tts' ? 'free stand-in (edge-tts — Fish voice unavailable)'
+      : 'robot fallback (macOS say)';
+    log(`<span class="sys">[VOICE]</span> speaking via <b>${vLabel}</b>`, 'sys');
+    const b=await r.blob(), u=URL.createObjectURL(b);
+    document.getElementById('dante-audio')?.remove();
+    CM.speaking=false;                   // old clip gone — 'playing' re-arms it
+    const a=document.createElement('audio'); a.id='dante-audio'; a.src=u;
+    const voiceDone=()=>{ CM.speaking=false; renderCompanion(); };
+    a.addEventListener('playing',()=>{ CM.speaking=true; renderCompanion(); });
+    a.addEventListener('ended',voiceDone);
+    a.addEventListener('pause',voiceDone);
+    a.addEventListener('error',voiceDone);
+    a.play().catch(voiceDone);
+  }catch(e){ /* voice is optional; never crash the chat */ }
+  finally { if(!document.getElementById('dante-audio')) { CM.speaking=false; renderCompanion(); } }
+}
+/* tool artefacts: render images the tool actually produced, and say failures */
+function renderArtefacts(tools){
+  (tools||[]).forEach(t=>{
+    const r=t.result;
+    if(!r||typeof r!=='object') return;
+    const tag=String(t.name||'tool').toUpperCase();
+    if(r.error) log(`<span class="sys">[${tag}]</span> failed honestly: ${String(r.error).replace(/[<>]/g,'').slice(0,300)}`,'sys');
+    if(r.live_error) log(`<span class="sys">[${tag}]</span> screenshot unavailable: ${String(r.live_error).replace(/[<>]/g,'').slice(0,200)}`,'sys');
+    // playwright -> {url,text,live}; stocks -> {symbol:{...}} — accept both shapes
+    const vs=(r.graph||r.live)?[r]:Object.values(r).filter(v=>v&&typeof v==='object');
+    vs.forEach(v=>{
+      if(!v||!(v.graph||v.live)) return;
+      log(`<div style="margin:6px 0"><img src="/hud/${v.graph||v.live}" alt="${v.live?'live browser screen':'graph'}" width="240" `
+        +`style="display:inline-block;vertical-align:middle;border-radius:8px;border:1px solid var(--steel,#444);">`
+        +`<span class="sys" style="margin-left:8px">${v.live&&!v.graph?'LIVE SCREEN ':''}${v.name||v.symbol||''} ${v.day_change_pct!=null?(v.day_change_pct>0?'▲':'▼')+Math.abs(v.day_change_pct)+'%':''}</span></div>`);
+    });
+  });
+}
+function resetPipeline(){
+  $('#agent-chip').textContent=''; $('#state-chip').textContent='IDLE';
+  pipeline('reset'); resetPipelineLabels();
+}
+async function send(){
+  const i=$('#cli'), v=i.value.trim(); i.value=''; if(!v)return;
+  log(`<span class="me"><b>You:</b> ${md(v)}</span>`,'');
+  if(/^jackpot|devil trigger/i.test(v)){
+    fetch('/dt',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({on:true})}).catch(()=>{});
+    toggleDT(true); return;
+  }
+  typeOn(); pipeline('intent');
+  $('#ps-intent small').textContent = v.slice(0,26)+(v.length>26?'…':'');
+  // long jobs run in the background — Dante works, then reports back here
+  if(/\b(find me|shop|research|scrape|browse|check all|every (site|store)|full report)\b/i.test(v)){
+    log('<span class="sys">... handed to the background worker — I\'ll report back when it\'s done...</span>','sys');
+    startMissionView();
+    let t=await fetch('/task',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:v})}).then(r=>r.json()).catch(()=>null);
+    if(!t||t.status==='busy'){ typeOff(); resetPipeline();
+      log(`<span class="sys">${t?('Worker is busy: '+(t.current||'')):'(server down — task not started)'}</span>`,'sys'); return; }
+    typeOff(); resetPipeline(); setCard('Gunslinger','RUN',true);
+    pollTask(); return;
+  }
+  const who = THEME==='vergil' ? 'Vergil' : 'Dante';
+  log(`<span class="sys">... ${who} is thinking...</span>`, 'sys');
+  let d=null;
+  try{
+    const r=await fetch('/ask',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});
+    d=await r.json();
+  }catch(e){ d=null; }
+  if(!d){ demoTurn(v); return; }                  // server down -> local demo, labeled
+  const agent=SQUAD.find(a=>a.n===(d.agent||''))||SQUAD[0];
+  // 2 route — truth from the server's own router
+  pipeline('route'); $('#ps-route small').textContent =
+    (d.agent?`${agent.n} · ${agent.r}`:'Dante solo')+(d.mode==='DEMO'?' · DEMO':' · LIVE');
+  setCard(agent.n,'RUN',true); $('#agent-chip').textContent=agent.n+' — ON THE JOB';
+  // 3 execute — real tool names when tools fired, honest label when they didn't
+  pipeline('exec');
+  const toolTxt = (d.tools&&d.tools.length)
+    ? d.tools.map(t=>t.name).join(', ')
+    : 'pure brain call'+(d.mode==='DEMO'?' (no key)':'');
+  $('#ps-exec small').textContent = toolTxt;
+  await new Promise(res=>setTimeout(res, Math.min(2500, 400+(Date.now()%700))));
+  // 4 result
+  pipeline('res'); $('#ps-res small').textContent='rank '+RANKS[rankIdx];
+  typeOff(); setCard(agent.n,'DONE');
+  log(`<b class="${THEME==='vergil'?'vname':''}">${who}</b>${d.mode==='DEMO'?' <span class="sys">[DEMO]</span>':''}: ${md(d.reply||'(empty reply)')}`);
+  // sparkline graphs + live browser shots, straight from the real tool results
+  renderArtefacts(d.tools);
+  speakReply(d.reply);
+  rankUp(); srankFlashMini();
+  setTimeout(()=>{ setCard(agent.n,'IDLE'); resetPipeline(); },1600);
+}
+/* background worker: poll /task_status until done, then report back out loud */
+let taskTimer=null, missionTimer=null, reportedTaskId=0;
+function renderTaskResult(t){
+  const who = THEME==='vergil' ? 'Vergil' : 'Dante';
+  log(`<b class="${THEME==='vergil'?'vname':''}">${who} [task done]</b>: ${md(t.reply||'(no reply)')}`);
+  renderArtefacts(t.tools);
+  speakReply(t.reply);
+  rankUp(); setCard('Gunslinger','DONE');
+  setTimeout(()=>setCard('Gunslinger','IDLE'),1600);
+}
+function pollTask(){
+  clearInterval(taskTimer);
+  taskTimer=setInterval(async()=>{
+    const t=await fetch('/task_status').then(r=>r.json()).catch(()=>null);
+    if(!t)return;
+    if(t.status==='done'&&t.id!==reportedTaskId){
+      reportedTaskId=t.id; clearInterval(taskTimer);
+      renderTaskResult(t); stopMissionView();
+    }
+  },3000);
+}
+/* MISSION VIEW: the agent's own screen, watched live while it works */
+function toggleMissionView(){
+  const mv=$('#missionView');
+  if(mv.style.display==='block'){ mv.style.display='none'; stopMissionView(); }
+  else startMissionView();
+}
+function startMissionView(){
+  const mv=$('#missionView'); if(!mv)return;
+  mv.style.display='block';
+  clearInterval(missionTimer);
+  // freshness gate: stale shots (old missions) never show — image only while a task runs
+  const tick=async()=>{
+    const img=$('#missionImg'), ph=$('#missionPh');
+    if(!img||!ph)return;
+    const t=await fetch('/task_status').then(r=>r.json()).catch(()=>null);
+    const g=$('#missionGoal'), b=$('#missionBoard'), sa=$('#missionShotAge');
+    if(!t||t.status!=='running'){
+      ph.style.display='block'; img.style.display='none';
+      if(g) g.textContent=''; if(b) b.innerHTML=''; const pp=$('#missionPlan'); if(pp) pp.innerHTML='';
+      if(sa) sa.textContent='';
+      return;
+    }
+    ph.style.display='none'; img.style.display='block';
+    if(g) g.textContent='▸ '+((t.text||'').slice(0,90));
+    const act=t.activity||{};
+    if(sa) sa.textContent = act.shot_age!=null
+      ? ((act.shot_fresh?'SCREEN FRESH · ':'LAST SCREEN · ')+cmAge(act.shot_age)+' ago')
+      : 'NO SCREENSHOT YET';
+    const pl=$('#missionPlan');
+    if(pl){
+      pl.innerHTML=(t.plan||[]).map(s=>{
+        const mark = s.status==='done'?'✓':(s.status==='active'?'▶':'·');
+        const col  = s.status==='done'?'var(--teal)':(s.status==='active'?'var(--bone)':'#555');
+        return `<div style="margin:2px 0;color:${col}"><b>${mark}</b> `+
+          (s.status==='active'?`<u style="text-decoration-color:var(--teal)">${s.stage}</u>`:s.stage)+`</div>`;
+      }).join('');
+    }
+    if(b){
+      b.innerHTML=(t.board||[]).map(s=>
+        `<div style="margin:2px 0"><span style="color:var(--teal)">▸ ${s.tool}</span> `+
+        `${s.detail?'<span style="color:#888">'+s.detail.replace(/[<>]/g,'')+'</span> ':''}`+
+        `<span style="color:#555">${s.ago}s ago</span></div>`).join('')
+        ||'<span style="color:#555">thinking… no tools fired yet</span>';
+    }
+    if(act.shot_fresh) img.src='/hud/sparks/live.png?ts='+Date.now();
+  };
+  tick(); missionTimer=setInterval(tick,2000);
+}
+function stopMissionView(){ clearInterval(missionTimer); }
+function demoTurn(v){
+  const picked = SQUAD.find(a=>v.toLowerCase().includes(a.n.toLowerCase()))||route(v);
+  pipeline('route'); $('#ps-route small').textContent=picked.n+' · OFFLINE';
+  setCard(picked.n,'RUN',true);
+  setTimeout(()=>{
+    pipeline('exec'); $('#ps-exec small').textContent='offline demo router';
+    setTimeout(()=>{
+      pipeline('res'); typeOff(); setCard(picked.n,'DONE');
+      log(`<span class="sys">[SERVER DOWN]</span> <b>${picked.n}</b> — ${picked.say}`, '');
+      rankUp(); srankFlashMini();
+      setTimeout(()=>{ setCard(picked.n,'IDLE'); resetPipeline(); },1600);
+    },700);
+  },600);
+}
+function srankFlashMini(){ const f=$('#rankflash'); f.classList.remove('go');
+  void f.offsetWidth; f.classList.add('go'); }
+function route(v){
+  const t=v.toLowerCase();
+  const map=[[/research|news|find|look up|who|what('s| is) the/,1],
+             [/analy|pattern|spend|receipt|why did/,2],
+             [/open|browse|site|fill|book|send|buy/,3],
+             [/meeting|call|agenda|remind/,4],
+             [/revenue|money|payment|income|stripe|cash/,5],
+             [/weekend|eat|food|pizza|gift|habit|workout|fun|plan my|life/,6],
+             [/delete|block|approve|publish|refuse/,7]];
+  for(const [re,idx] of map) if(re.test(t)) return SQUAD[idx];
+  return SQUAD[(v.length)%8];
+}
+
+/* ================= HONEST PERCEPTION ================= */
+async function probePerception(){
+  // truth layer: try real devices; label chips with what actually happened
+  try{
+    if(!navigator.mediaDevices) throw Object.assign(new Error(), {name:'InsecureOrigin'});
+    const s=await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+    s.getTracks().forEach(t=>t.stop());
+    dot('#dot_cam','ok'); chip('#txt_cam','CAM LIVE'); $('#t-cam').textContent='LIVE (no enroll yet)';
+    dot('#dot_mic','ok'); chip('#txt_mic','MIC LIVE'); $('#t-mic').textContent='LIVE (no enroll yet)';
+    log('<b>System:</b> camera + mic permission GRANTED. Face/voice matching needs enrollment — scores stay 0 until you enroll.');
+  }catch(e){
+    if(!navigator.mediaDevices || e.name==='InsecureOrigin'){
+      $('#t-cam').textContent='DENIED (file://)'; $('#t-mic').textContent='DENIED (file://)';
+      log('<b>System:</b> honest mode — browsers deny camera/mic on <b>file://</b> pages. Run <b>./serve_hud.sh</b> and open http://localhost:8765/hud/ for the real probe.');
+    }else{
+      dot('#dot_cam','bad'); dot('#dot_mic','bad');
+      chip('#txt_cam','CAM BLOCKED'); chip('#txt_mic','MIC BLOCKED');
+      $('#t-cam').textContent='PERMISSION DENIED'; $('#t-mic').textContent='PERMISSION DENIED';
+      log(`<b>System:</b> perception blocked (${e.name}). Click the camera icon in the address bar to allow, and let me hear it live next time.`);
+    }
+  }
+}
+
+/* ================= MIC — voice input ================= */
+let recog=null, micOn=false;
+function toggleMic(){
+  if(micOn){ try{ recog.stop(); }catch(e){} return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    dot('#dot_mic','bad'); chip('#txt_mic','MIC N/A');
+    $('#t-mic').textContent='NO WEB SPEECH IN THIS BROWSER';
+    CM.micCap='missing'; renderCompanion();
+    log('<span class="sys">[MIC]</span> This browser has no Web Speech API — Chrome/Edge do. The fully on-device path is <b>faster-whisper</b> (pip install faster-whisper) → <b>python -m dante.stt --mic</b>. Nothing transcribes locally until it\'s installed.', 'sys');
+    return;
+  }
+  recog = new SR();
+  recog.lang='en-US'; recog.interimResults=true; recog.continuous=false;
+  recog.onstart=()=>{
+    micOn=true; $('#btn-mic').classList.add('micrec');
+    CM.listening=true; CM.micCap='ok'; renderCompanion();
+    dot('#dot_mic','ok'); chip('#txt_mic','MIC LIVE'); $('#t-mic').textContent='LISTENING…';
+    $('#state-chip').textContent='LISTENING — TALK TO DANTE';
+    if(!window._micTruthSaid){
+      window._micTruthSaid=true;
+      log('<span class="sys">[MIC]</span> honest note: browser Web Speech transcribes via the browser engine (not 100% on-device). On-device = faster-whisper once installed.', 'sys');
+    }
+    log('<span class="sys">[MIC]</span> listening… talk, devil hunter.', 'sys');
+  };
+  recog.onresult=(e)=>{
+    let t=''; for(const r of e.results) t+=r[0].transcript;
+    $('#cli').value=t;
+    if(e.results[e.results.length-1].isFinal) send();
+  };
+  recog.onerror=(e)=>{
+    micOn=false; $('#btn-mic').classList.remove('micrec');
+    CM.listening=false;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed') CM.micCap='denied';
+    renderCompanion();
+    $('#t-mic').textContent = e.error==='not-allowed' ? 'PERMISSION DENIED' : 'ERR: '+e.error;
+    const hint = e.error==='no-speech'
+      ? ' — I heard silence: check the mic isn\u2019t muted (Jabra has a hardware mute switch) and speak right after pressing Ctrl+Option+A'
+      : (e.error==='not-allowed' ? ' — click the mic icon in the address bar and allow' : '');
+    log(`<span class="sys">[MIC]</span> error: <b>${e.error}</b>${hint}`, 'sys');
+  };
+  recog.onend=()=>{
+    micOn=false; $('#btn-mic').classList.remove('micrec');
+    CM.listening=false; renderCompanion();
+    $('#state-chip').textContent='IDLE';
+  };
+  try{ recog.start(); }
+  catch(e){
+    CM.listening=false; renderCompanion();
+    log('<span class="sys">[MIC]</span> couldn\'t start: '+e.message, 'sys');
+  }
+}
+
+/* ================= MB YOUTUBE VAULT (error-153 proof, sound-aware) ================= */
+let soundOn = localStorage.getItem('dante_sound') !== 'off';
+function setSoundBtn(){ $('#btn-sound').textContent = soundOn?'🔊 SFX':'🔇 OFF'; }
+function toggleSound(){
+  soundOn = !soundOn;
+  localStorage.setItem('dante_sound', soundOn?'on':'off');
+  setSoundBtn();
+  if(!soundOn){
+    closeVault();
+    document.getElementById('dante-audio')?.pause();
+    document.getElementById('dante-audio')?.remove();
+    CM.speaking=false; renderCompanion();
+    log('<b>System:</b> all sound OFF — no music, no voice, no pops.', 'sys');
+  } else {
+    log('<b>System:</b> sound ON.', 'sys');
+  }
+}
+setSoundBtn();
+window.onYouTubeIframeAPIReady = ()=>{ ytReady=true; openVaultIfPending(); };
+let pendingVault=null;
+function openVault(kind){
+  pendingVault=kind;
+  $('#vault').style.display='block';
+  destroyVaultPlayer();                    // never stack a second player
+  const v=VAULTS[kind];
+  if(!soundOn){
+    $('#vault-title').textContent='🔇 '+v.t;
+    $('#vault-player').innerHTML='<div style="padding:12px;font-size:11px;color:var(--steel)">Sound is OFF — press 🔊 SFX top right.</div>';
+    return;
+  }
+  $('#vault-title').textContent='⋯ '+v.t;
+  if(ytReady) buildVault(kind); else log('<b>System:</b> YouTube API still warming up…');
+}
+function openVaultIfPending(){ if(pendingVault) buildVault(pendingVault); }
+function buildVault(kind, idx=0){
+  if(!soundOn) return;
+  const v=VAULTS[kind];
+  if(idx>=v.ids.length){
+    $('#vault-title').textContent='No embed allowed — hear it on YouTube';
+    $('#vault-player').innerHTML=`<div style="padding:12px;font-size:11px;color:var(--steel)">
+      This video refuses embedding (the classic Error 153).
+      <a href="https://www.youtube.com/watch?v=${v.ids[0]}" target="_blank"
+         style="color:var(--blood)">Open it on YouTube ↗</a></div>`;
+    return;
+  }
+  $('#vault-title').textContent='♪ '+v.t;
+  vaultSeq = {kind, idx};
+  vaultPlayer = new YT.Player('vault-player', {
+    height:'100%', width:'100%', videoId:v.ids[idx], host:'https://www.youtube.com',
+    playerVars:{ autoplay:1, rel:0, playsinline:1 },
+    events:{ onReady:e=>{ if(soundOn) e.target.playVideo(); },
+             onError:()=>{ log(`<b>System:</b> video ${idx+1} refuses embedding (Error 153) — falling back…`);
+                           destroyVaultPlayer(); buildVault(kind, idx+1); } },
+  });
+}
+function destroyVaultPlayer(){ try{ vaultPlayer.destroy(); }catch(e){} vaultPlayer=null; }
+function closeVault(){ $('#vault').style.display='none'; destroyVaultPlayer(); }
+
+/* ================= LIFE ================= */
+function life(){
+  setInterval(()=>{ window.tokp=(window.tokp||18)+1;
+    if(window.tokp>34){ window.tokp=18;
+      log('<b>System:</b> token gauge reset — compaction.'); }
+    $('#tok-fill').style.right=(100-window.tokp)+'%';
+    $('#tok-pct').textContent=window.tokp+'%';
+  },5200);
+  setInterval(()=>{ if(!DT && Math.random()<.4)
+    log('"'+DANTE_CHAT[Math.floor(Math.random()*DANTE_CHAT.length)]+'"'); },14000);
+}
+
+/* ================= BOOT + INTRO ================= */
+let booted=false, introBusy=false;
+function finishBoot(){
+  if(booted) return; booted=true;
+  $('#boot').classList.add('done');
+  const iv=$('#intro');
+  if(iv.style.display==='flex'){ iv.style.opacity=0; setTimeout(()=>{ iv.style.display='none'; },1000); }
+  $('#hud').classList.add('on');
+  log('<b>System online.</b> Watching for master… — J: Devil Trigger · M: music.');
+  log('<b style="color:#7f6f72">Truth panel:</b> brain LIVE · browser hands live · stocks/live-screen live. Perception (face/voice recognition) is the honest gap — I never fake it.', 'sys');
+  fetchState(); probePerception(); life();
+}
+function introStart(){
+  if(introBusy) return; introBusy=true;
+  $('#boot').classList.add('done');
+  const iv=$('#intro'); iv.style.display='flex'; iv.style.opacity=1;
+  openVault('music');                       // rides the click gesture -> autoplay allowed
+  $('#intro-bar').style.width='100%';
+  typeLine('\u201C'+(DANTE_LINES.intro||'This party\u2019s getting crazy! Let\u2019s rock!!')+'\u201D', ()=>{
+    $('#intro-sub').textContent='LINKING BRAIN';
+    setTimeout(finishBoot, 1500);
+  });
+}
+function typeLine(text, done){
+  const el=$('#intro-line'); let i=0;
+  (function tick(){
+    el.textContent = text.slice(0, ++i);
+    if(i<text.length) setTimeout(tick, 55); else if(done) setTimeout(done, 500);
+  })();
+}
+window.addEventListener('keydown', e=>{
+  const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+  if(e.ctrlKey && e.altKey && e.code==='KeyA'){ e.preventDefault(); toggleMic(); return; }
+  if(typing) return;                      // chat box owns the keyboard
+  if(e.key==='j'||e.key==='J') toggleDT();
+  if(e.key==='m'||e.key==='M'){ $('#vault').style.display==='none'
+      ?openVault('music'):closeVault(); }
+});
+/* global hotkey (Ctrl+Opt+A anywhere on the Mac): the Carbon helper POSTs
+   /mic_push; each new count = one press = toggle. Works HUD-open or hidden.
+   Same poll carries real server tool activity (companion: ANALYZING SCREEN). */
+let micPushSeen = 0;
+setInterval(async()=>{
+  try{
+    const f = await fetch('/mic_flag').then(r=>r.json()).catch(()=>null);
+    if(f && f.n > micPushSeen){ micPushSeen = f.n; if(!document.hasFocus()||true) toggleMic(); }
+    if(f && f.activity){
+      CM.analyzing = !!f.activity.screen;
+      CM.shotAge = f.activity.shot_age;
+      CM.shotFresh = !!f.activity.shot_fresh;
+      renderCompanion();
+    }
+  }catch(e){}
+}, 1200);
+setTimeout(()=>{ if(!booted && !introBusy) finishBoot(); }, 3600);
+</script>
+</body>
+</html>
