@@ -697,8 +697,11 @@ def _shop_search(url: str, query: str = "", min_price: float = 0.0,
 _SHELL_ALLOW = re.compile(
     r"^(ls|cat|head|tail|uptime|whoami|sw_vers|df|du|ps|top -l 1|system_profiler|"
     r"pmset -g|netstat|ifconfig|mdfind|date|hostinfo)\b")
+# memory.key/db = the SQLCipher key+data (deny together = keep encryption);
+# `ps <flags with e>` = ps eww / auxeww dump the process ENVIRONMENT (API keys)
 _SHELL_DENY = re.compile(
-    r"\.ssh|\.env|token|passwd|history|credentials|secret|\.dante|whatsapp\.db",
+    r"\.ssh|\.env|token|passwd|history|credentials|secret|\.dante|whatsapp\.db|"
+    r"memory\.(key|db)|(^|\s)ps\s+\S*e",
     re.I)
 
 

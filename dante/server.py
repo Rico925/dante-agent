@@ -236,6 +236,11 @@ def _rollup_day(model: str):
             return                                  # best-effort, never raises
 
 
+# one reply at a time: history read -> (model, minutes) -> push user/assistant
+# must stay adjacent, or a restart replays user,user,assistant,assistant
+_REPLY_LOCK = threading.Lock()
+
+
 def persona_final_reply(text: str):
     """Full processor loop: intent -> (model w/ tools) -> dispatch -> fuse."""
     tools = mcp_tools.schemas()
@@ -536,7 +541,9 @@ def persona_final_reply(text: str):
 
 # ------------------------------------------------- background task runner -----
 _MIC_PUSH = {"n": 0}    # Ctrl+Opt+A global hotkey counter — HUD polls /mic_flag
-_TASK = {"id": 0, "status": "idle", "text": "", "reply": "", "tools": [],         "started": 0.0}
+_TASK = {"id": 0, "status": "idle", "text": "", "reply": "", "tools": [],
+         "started": 0.0}
+_TASK_LOCK = threading.Lock()   # check-then-set: two POSTs /task at once
 
 
 def _make_plan(task_text: str) -> list:
@@ -607,16 +614,18 @@ def _advance_plan(plan: list, trail: list):
 def task_start(text: str) -> dict:
     """Hand a long job to a worker thread; Dante reports back when it's done."""
     import threading
-    if _TASK["status"] == "running":
-        return {"status": "busy", "current": _TASK["text"][:80]}
-    _TASK.update({"id": _TASK["id"] + 1, "status": "running", "text": text,
-                  "reply": "", "tools": [], "started": time.time(),
-                  "board_from": len(mcp_tools._DISPATCH_LOG),
-                  "plan": []})
+    with _TASK_LOCK:                      # check-then-set must be atomic
+        if _TASK["status"] == "running":
+            return {"status": "busy", "current": _TASK["text"][:80]}
+        _TASK.update({"id": _TASK["id"] + 1, "status": "running", "text": text,
+                      "reply": "", "tools": [], "started": time.time(),
+                      "board_from": len(mcp_tools._DISPATCH_LOG),
+                      "plan": []})
     def _work():
         try:
             _TASK["plan"] = _make_plan(text)    # agent-authored visual plan
-            res = persona_final_reply(text)
+            with _REPLY_LOCK:          # serializes vs HUD /ask — history stays
+                res = persona_final_reply(text)   # paired user/assistant
             plan = _TASK.get("plan") or []
             for st in plan:                     # everything done on completion
                 st["status"] = "done"
@@ -686,8 +695,18 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if p == "/mic_flag":
-            return self._json({"n": _MIC_PUSH["n"],
-                               "activity": mcp_tools.activity_snapshot()})
+            out = {"n": _MIC_PUSH["n"],
+                   "activity": mcp_tools.activity_snapshot()}
+            # mirror the gesture badge — but only fresh ones, or the HUD
+            # would re-show a stale label on every 1.2s poll forever
+            try:
+                hf = Path("/tmp/dante_hud.json")
+                d = json.loads(hf.read_text()) if hf.exists() else {}
+                if time.time() - d.get("gesture_at", 0) < 3:
+                    out["gesture"] = d.get("gesture")
+            except Exception:
+                pass
+            return self._json(out)
         if p == "/task_status":
             return self._json(task_status())
         if p == "/state":
@@ -706,7 +725,8 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith("/hud/"):
             rel = p[len("/hud/"):]
             f = (ROOT / "hud" / rel).resolve()
-            if f.is_file() and str(f).startswith(str(ROOT / "hud")):
+            # os.sep: plain startswith also matches sibling "hud-app/"
+            if f.is_file() and str(f).startswith(str(ROOT / "hud") + os.sep):
                 ctype = {".html": "text/html", ".js": "text/javascript",
                          ".css": "text/css", ".png": "image/png",
                          ".ico": "image/x-icon", ".svg": "image/svg+xml"
@@ -720,13 +740,20 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": f"no route {p}"}, 404)
 
     def do_POST(self):
+        # CSRF: any page can send a no-cors text/plain POST — only this
+        # machine's own HUD (or a header-less client like curl) may flip state
+        o = (self.headers.get("Origin") or "").rstrip("/")
+        if o and not o.endswith(("//localhost:8765", "//127.0.0.1:8765")):
+            return self._json({"error": "forbidden origin"}, 403)
         try:
             body = self._read_body()
         except Exception:
             return self._json({"error": "bad json"}, 400)
         p = self.path.split("?")[0]
         if p == "/ask":
-            return self._json(persona_final_reply(str(body.get("text", ""))[:2000]))
+            with _REPLY_LOCK:
+                return self._json(
+                    persona_final_reply(str(body.get("text", ""))[:2000]))
         if p == "/task":
             return self._json(task_start(str(body.get("text", ""))[:2000]))
         if p == "/mic_push":

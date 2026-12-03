@@ -12,17 +12,30 @@
 :root{
   --blood:#CE1818; --crimson:#910000; --black:#010101;
   --teal:#75DCD5; --vergil:#397AAB; --bone:#FFFFFF; --steel:#BCBCBC; --gold:#c9a227;
+  /* macOS dark neutrals (Big Sur / Sonoma) */
+  --mac-1:#1c1c1e; --mac-2:#2c2c2e; --mac-3:#3a3a3c;
+  --fill:rgba(255,255,255,.06); --fill-2:rgba(255,255,255,.10);
+  --hair:rgba(255,255,255,.10); --hair-2:rgba(255,255,255,.16);
+  --txt-2:rgba(255,255,255,.55);
+  --mat:rgba(28,28,30,.66);            /* vibrancy panel material */
+  --mat-solid:rgba(28,28,30,.92);
+  --blur:blur(34px) saturate(180%);
+  --shadow:0 12px 34px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35);
+  --r-panel:13px; --r-ctl:8px;
+  --fs-cap:10px; --fs-sm:11px; --fs-ctl:12px; --fs-body:13px; --fs-title:15px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",
+         "Helvetica Neue",Helvetica,Arial,sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
-body{ background:#000; color:var(--bone); font-family:'Segoe UI',system-ui,sans-serif;
-  overflow:hidden; }
+body{ background:#000; color:rgba(255,255,255,.92); font-family:var(--font);
+  font-size:var(--fs-body); overflow:hidden; -webkit-font-smoothing:antialiased; }
 body::before{ content:''; position:fixed; inset:0; z-index:0;
   background:radial-gradient(circle at 50% 40%, #640000ba 0%, #000 66%);
   transition:background 1.2s; }
 body.vergil::before{ background:radial-gradient(circle at 50% 40%, #001a4dba 0%, #000 66%); }
 body.vergil{ --blood:#397AAB; --crimson:#0044cc; }
-body::after{ content:''; position:fixed; inset:0; z-index:60; pointer-events:none; opacity:.10;
+body::after{ content:''; position:fixed; inset:0; z-index:60; pointer-events:none; opacity:.06;
   background:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 4px);
   mix-blend-mode:overlay; }
 
@@ -46,29 +59,43 @@ body::after{ content:''; position:fixed; inset:0; z-index:60; pointer-events:non
 /* ============ SHELL ============ */
 #hud{ position:fixed; inset:0; z-index:1; display:none;
   grid-template-columns:280px 1fr 330px; grid-template-rows:50px 1fr 118px;
-  gap:10px; padding:10px; }
+  gap:12px; padding:12px; }
 #hud.on{ display:grid }
 
-#topbar{ grid-column:1/4; display:flex; align-items:center; gap:12px;
-  border:1px solid #ffffff10; background:#05030270; padding:0 14px;
-  backdrop-filter:blur(4px) }
-.brand{ font-family:Georgia,serif; letter-spacing:.3em; font-size:13px;
+/* menu-bar strip — vibrancy material, hairline border, traffic lights */
+#topbar{ grid-column:1/4; display:flex; align-items:center; gap:10px;
+  border:1px solid var(--hair); background:var(--mat); padding:0 14px;
+  border-radius:var(--r-panel); box-shadow:var(--shadow);
+  backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur) }
+.traffic{ display:flex; gap:8px; margin-right:6px; flex:none }
+.tl{ width:12px; height:12px; border-radius:50%; border:none; padding:0;
+  cursor:pointer; position:relative; box-shadow:inset 0 0 0 .5px rgba(0,0,0,.3) }
+.tl::after{ content:attr(data-g); position:absolute; inset:0; display:flex;
+  align-items:center; justify-content:center; font-size:8px; font-weight:800;
+  color:rgba(0,0,0,.6); opacity:0; transition:opacity .12s }
+.traffic:hover .tl::after{ opacity:1 }
+.tl:active{ filter:brightness(.85) }
+.tl.close{ background:#ff5f57 }
+.tl.min{ background:#febc2e }
+.tl.zoom{ background:#28c840 }
+.brand{ font-weight:600; letter-spacing:.14em; font-size:12.5px;
   white-space:nowrap }
 .brand b{ color:var(--blood) }
-.chip{ font-size:10px; letter-spacing:.16em; color:var(--steel);
-  border:1px solid #ffffff14; padding:4px 9px; text-transform:uppercase; white-space:nowrap }
+.chip{ font-size:var(--fs-sm); letter-spacing:.06em; color:var(--txt-2);
+  background:var(--fill); border:1px solid var(--hair); padding:4px 9px;
+  border-radius:7px; text-transform:uppercase; white-space:nowrap }
 .dot{ width:7px; height:7px; border-radius:50%; background:#555; display:inline-block;
   margin-right:6px }
-.dot.ok{ background:var(--teal); box-shadow:0 0 10px var(--teal) }
-.dot.bad{ background:var(--blood); box-shadow:0 0 10px var(--blood) }
+.dot.ok{ background:var(--teal); box-shadow:0 0 8px var(--teal) }
+.dot.bad{ background:var(--blood); box-shadow:0 0 8px var(--blood) }
 .dot.idle{ background:#555 }
 /* blocked ≠ alarm: status chips stay quiet, buttons carry the attention */
 .chip .dot.bad{ background:#6e3a3a; box-shadow:none }
 .chip:has(.dot.bad){ color:#8a6666 }
 /* companion — original Dante sigil; every state is a real pipeline event */
-#companion{ display:flex; align-items:center; gap:7px; border:1px solid #ffffff14;
-  background:#05020266; padding:3px 9px; min-width:124px; cursor:default;
-  flex:none }
+#companion{ display:flex; align-items:center; gap:7px; border:1px solid var(--hair);
+  background:var(--fill); padding:4px 10px; min-width:124px; cursor:default;
+  flex:none; border-radius:var(--r-ctl) }
 #companion svg{ width:16px; height:16px; flex:none; overflow:visible }
 .cm-ring{ fill:#160404; stroke:var(--steel); stroke-width:1.1;
   transition:stroke .25s, fill .25s }
@@ -99,24 +126,62 @@ body::after{ content:''; position:fixed; inset:0; z-index:60; pointer-events:non
   #companion *{ animation:none !important; transition:none !important }
 }
 #spacer{flex:1}
-button.tbtn{ background:none; border:1px solid #ffffff20; color:var(--steel);
-  font-size:10px; letter-spacing:.18em; padding:5px 11px; cursor:pointer;
-  text-transform:uppercase; transition:.2s; white-space:nowrap }
-button.tbtn:hover{ color:var(--bone); border-color:var(--blood) }
+/* base control: macOS secondary button */
+button.tbtn{ background:rgba(255,255,255,.08); border:1px solid var(--hair-2);
+  color:rgba(255,255,255,.85); font-family:var(--font); font-size:var(--fs-sm);
+  font-weight:500; letter-spacing:.03em; padding:6px 12px; cursor:pointer;
+  border-radius:7px; transition:background .15s, color .15s, border-color .15s;
+  white-space:nowrap }
+button.tbtn:hover{ background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.26);
+  color:#fff }
+button.tbtn:active{ background:rgba(255,255,255,.2); transform:scale(.97) }
+button.tbtn:focus-visible{ outline:2px solid #e10000aa; outline-offset:2px }
 
-.panel{ border:1px solid #ffffff10; background:#07040570; padding:12px;
-  backdrop-filter:blur(5px); overflow:hidden; display:flex; flex-direction:column }
-.panel h3{ font-size:10px; letter-spacing:.32em; color:var(--steel);
-  text-transform:uppercase; margin-bottom:9px; flex:none }
+/* segmented control — top-bar actions live here */
+.seg{ display:flex; align-items:center; gap:2px; flex:none; padding:2px;
+  background:var(--fill); border:1px solid var(--hair); border-radius:9px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05) }
+.seg .tbtn{ background:transparent; border:none; color:rgba(255,255,255,.72);
+  font-size:10.5px; font-weight:500; letter-spacing:.02em; padding:5px 10px;
+  border-radius:6px }
+.seg .tbtn:hover{ background:rgba(255,255,255,.1); border:none; color:#fff }
+.seg .tbtn:active{ background:rgba(255,255,255,.16); transform:none }
+
+/* macOS switch */
+.sw-wrap{ display:flex; align-items:center; gap:7px; flex:none }
+.sw-lbl{ font-size:var(--fs-sm); color:var(--txt-2); letter-spacing:.03em;
+  white-space:nowrap }
+.sw{ width:38px; height:22px; border-radius:11px; border:none; padding:0;
+  position:relative; cursor:pointer; flex:none;
+  background:rgba(255,255,255,.16); transition:background .2s;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12) }
+.sw i{ position:absolute; top:2px; left:2px; width:18px; height:18px;
+  border-radius:50%; background:#f5f5f7; transition:transform .2s;
+  box-shadow:0 1px 3px rgba(0,0,0,.45) }
+.sw:hover{ background:rgba(255,255,255,.24) }
+.sw:focus-visible{ outline:2px solid #e10000aa; outline-offset:2px }
+body.vergil .sw{ background:var(--vergil) }
+body.vergil .sw i{ transform:translateX(16px) }
+
+.panel{ border:1px solid var(--hair); background:var(--mat); padding:12px;
+  backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border-radius:var(--r-panel); box-shadow:var(--shadow);
+  overflow:hidden; display:flex; flex-direction:column }
+.panel h3{ font-size:var(--fs-cap); font-weight:600; letter-spacing:.14em;
+  color:rgba(255,255,255,.5); text-transform:uppercase; margin-bottom:9px;
+  flex:none }
 .panel h3 span{ color:var(--blood) }
 
 /* left: missions */
 #missions{ display:flex; flex-direction:column; gap:8px; overflow-y:auto; scrollbar-width:none }
-.mission{ border:1px solid #ffffff10; border-left:3px solid var(--c,var(--blood));
-  padding:8px 11px; background:#ffffff04; animation:slidein .5s both; flex:none }
-.mission .t{ font-size:12.5px; letter-spacing:.02em }
-.mission .s{ font-size:10px; color:var(--steel); margin-top:4px; letter-spacing:.08em }
-.rank{ float:right; font-family:Georgia,serif; font-size:15px; color:var(--gold) }
+.mission{ border:1px solid var(--hair); border-left:3px solid var(--c,var(--blood));
+  padding:8px 11px; background:rgba(255,255,255,.04); border-radius:9px;
+  animation:slidein .5s both; flex:none }
+.mission .t{ font-size:12.5px; letter-spacing:.01em }
+.mission .s{ font-size:var(--fs-cap); color:var(--txt-2); margin-top:4px;
+  letter-spacing:.06em }
+.rank{ float:right; font-size:15px; font-weight:700; color:var(--gold);
+  letter-spacing:.02em }
 @keyframes slidein{ from{ transform:translateX(-14px); opacity:0 } }
 
 /* ============ CENTER: SIGIL + CHAT ============ */
@@ -124,9 +189,9 @@ button.tbtn:hover{ color:var(--bone); border-color:var(--blood) }
 #sigilrow{ flex:none; display:flex; align-items:center; justify-content:center;
   gap:16px; height:118px }
 .ringwrap{ position:relative; width:104px; height:104px; flex:none }
-.ring{ position:absolute; inset:0; border-radius:50%; border:1px solid #ffffff1c }
+.ring{ position:absolute; inset:0; border-radius:50%; border:1px solid rgba(255,255,255,.16) }
 .r1{ animation:spin 14s linear infinite }
-.r2{ inset:8%; border-style:dashed; border-color:#ffffff10;
+.r2{ inset:8%; border-style:dashed; border-color:rgba(255,255,255,.1);
   animation:spin 9s linear reverse infinite }
 .r3{ inset:17%; animation:spin 22s linear infinite }
 .sigil{ position:absolute; inset:26%; display:flex; align-items:center;
@@ -139,27 +204,30 @@ body.raw .core{ background:radial-gradient(circle,#ff0000aa,transparent 72%);
 @keyframes spin{ to{ transform:rotate(360deg) } }
 @keyframes corepulse{ 0%,100%{ transform:scale(.92); opacity:.5 }
   50%{ transform:scale(1.08); opacity:1 } }
-#state-chip{ font-size:10px; letter-spacing:.42em; color:var(--steel);
-  text-transform:uppercase }
+#state-chip{ font-size:var(--fs-cap); font-weight:600; letter-spacing:.18em;
+  color:var(--steel); text-transform:uppercase }
 
 /* pipeline strip */
-#pipeline{ flex:none; display:flex; gap:6px; keep:none }
-.pstep{ flex:1; border:1px solid #ffffff10; padding:6px 8px; font-size:9.5px;
-  letter-spacing:.14em; color:#666; text-transform:uppercase; text-align:center;
-  transition:.25s; position:relative }
+#pipeline{ flex:none; display:flex; gap:6px }
+.pstep{ flex:1; border:1px solid var(--hair); padding:6px 8px; font-size:9.5px;
+  letter-spacing:.08em; color:#666; text-transform:uppercase; text-align:center;
+  transition:.25s; position:relative; border-radius:8px;
+  background:rgba(255,255,255,.03) }
 .pstep small{ display:block; color:#444; font-size:9px; margin-top:2px;
   letter-spacing:.02em; text-transform:none }
-.pstep.on{ color:var(--bone); border-color:var(--blood);
-  box-shadow:0 0 12px #91000033 }
-.pstep.done{ color:var(--teal); border-color:#75DCD555 }
+.pstep.on{ color:var(--bone); border-color:rgba(225,0,0,.75);
+  background:rgba(145,0,0,.3); box-shadow:0 0 12px rgba(145,0,0,.35) }
+.pstep.done{ color:var(--teal); border-color:rgba(117,220,213,.4);
+  background:rgba(117,220,213,.07) }
 .pstep.on small, .pstep.done small{ color:var(--steel) }
 
 /* chat — the centerpiece */
-#chat{ flex:1; border:1px solid #ffffff0d; background:#ffffff03; padding:9px 12px;
+#chat{ flex:1; border:1px solid rgba(255,255,255,.07); background:rgba(0,0,0,.3);
+  padding:10px 13px; border-radius:10px;
   overflow-y:auto; scrollbar-width:none; font-size:12.5px; line-height:1.62 }
 #chat div{ overflow-wrap:anywhere; margin-bottom:5px }
 .gg{ color:var(--bone); }
-.dante{ color:var(--steel) }
+.dante{ color:#c9c9ce }
 .dante b{ color:var(--blood); font-weight:600 }
 .sys{ color:#7f6f72; font-style:italic }
 .vname{ color:#397AAB; text-shadow:0 0 12px #0044cc }
@@ -167,70 +235,94 @@ body.raw .core{ background:radial-gradient(circle,#ff0000aa,transparent 72%);
 .agent b{ color:var(--gold) }
 #chatwrap{ position:relative }
 #typing{ position:absolute; right:14px; top:-18px; font-size:9.5px;
-  letter-spacing:.2em; color:var(--steel); opacity:0; transition:.2s }
+  letter-spacing:.14em; color:var(--steel); opacity:0; transition:.2s }
 #typing.on{ opacity:.9 }
 .chatinput{ flex:none; display:flex; gap:8px }
-.chatinput input{ flex:1; background:#ffffff06; border:1px solid #ffffff14;
-  color:var(--bone); padding:10px 13px; font-size:13px; outline:none }
-.chatinput input:focus{ border-color:var(--blood) }
+.chatinput input{ flex:1; background:rgba(255,255,255,.06); border:1px solid var(--hair-2);
+  color:var(--bone); font-family:var(--font); padding:9px 13px; font-size:13px;
+  outline:none; border-radius:9px; transition:border-color .15s, box-shadow .15s }
+.chatinput input::placeholder{ color:rgba(255,255,255,.32) }
+.chatinput input:focus{ border-color:rgba(225,0,0,.7);
+  box-shadow:0 0 0 3px rgba(225,0,0,.18) }
 #btn-mic.micrec{ border-color:var(--blood); color:var(--bone);
-  background:#91000033; animation:micpulse 1.1s infinite }
-@keyframes micpulse{ 0%,100%{ box-shadow:0 0 4px #91000055 }
-  50%{ box-shadow:0 0 16px #910000cc } }
+  background:rgba(145,0,0,.35); animation:micpulse 1.1s infinite }
+@keyframes micpulse{ 0%,100%{ box-shadow:0 0 4px rgba(145,0,0,.4) }
+  50%{ box-shadow:0 0 16px rgba(145,0,0,.85) } }
 
 /* right: squad */
 #cards{ display:flex; flex-direction:column; gap:6px; overflow-y:auto; scrollbar-width:none }
-.card{ display:flex; align-items:center; gap:9px; padding:7px 9px; flex:none;
-  border:1px solid #ffffff0a; background:#ffffff03; cursor:pointer; transition:.25s }
-.card:hover{ background:#ffffff09 }
+.card{ display:flex; align-items:center; gap:9px; padding:7px 10px; flex:none;
+  border:1px solid var(--hair); background:rgba(255,255,255,.04);
+  border-radius:10px; cursor:pointer; transition:.25s }
+.card:hover{ background:rgba(255,255,255,.08) }
 .card .ic{ width:28px; height:28px; flex:none; display:flex; align-items:center;
-  justify-content:center; font-size:14px; border-radius:4px;
+  justify-content:center; font-size:14px; border-radius:7px;
   background:color-mix(in srgb, var(--c) 22%, transparent);
   border:1px solid color-mix(in srgb, var(--c) 55%, transparent) }
 .card .nm{ font-size:12.5px }
-.card .ro{ font-size:9px; color:var(--steel); letter-spacing:.12em; margin-top:2px }
-.card .st{ margin-left:auto; font-size:8.5px; letter-spacing:.18em; color:#666;
-  text-transform:uppercase }
+.card .ro{ font-size:9px; color:var(--txt-2); letter-spacing:.08em; margin-top:2px }
+.card .st{ margin-left:auto; font-size:8.5px; font-weight:600; letter-spacing:.12em;
+  color:#666; text-transform:uppercase }
 .card.on{ border-color:var(--c) } .card.on .st{ color:var(--c) }
 .card.busy .st{ animation:blink 1s infinite }
 @keyframes blink{ 50%{opacity:.25} }
 
 /* ============ BOTTOM ============ */
-#bottom{ grid-column:1/4; display:grid; grid-template-columns:280px 1fr 330px; gap:10px }
+#bottom{ grid-column:1/4; display:grid; grid-template-columns:280px 1fr 330px; gap:12px }
 #gaugebox{ flex-direction:row; gap:12px; align-items:center }
 .gauge{ flex:1 }
 .gauge .lbl{ display:flex; justify-content:space-between; font-size:9px;
-  letter-spacing:.2em; color:var(--steel); margin-bottom:4px; text-transform:uppercase }
-.meter{ height:8px; background:#ffffff0c; position:relative; overflow:hidden }
-.meter i{ position:absolute; inset:0 100% 0 0; background:var(--blood);
-  box-shadow:0 0 10px var(--blood); transition:right 1s }
+  font-weight:600; letter-spacing:.1em; color:var(--txt-2); margin-bottom:5px;
+  text-transform:uppercase }
+/* macOS-style slider: rounded track, red fill, white thumb */
+.meter{ height:6px; background:rgba(255,255,255,.1); position:relative;
+  overflow:visible; border-radius:3px }
+.meter i{ position:absolute; inset:0 100% 0 0; border-radius:3px;
+  background:linear-gradient(90deg,var(--crimson),var(--blood));
+  box-shadow:0 0 8px rgba(225,0,0,.4); transition:right 1s }
+.meter i::after{ content:''; position:absolute; right:-7px; top:50%;
+  transform:translateY(-50%); width:14px; height:14px; border-radius:50%;
+  background:#f5f5f7; border:.5px solid rgba(0,0,0,.3);
+  box-shadow:0 1px 3px rgba(0,0,0,.5) }
 #rankmeter .meter i{ background:linear-gradient(90deg,#555,#c9a227);
-  box-shadow:0 0 10px #c9a22788 }
+  box-shadow:0 0 8px rgba(201,162,39,.5) }
 #telemetry .trow{ display:flex; justify-content:space-between; font-size:10px;
-  letter-spacing:.1em; color:var(--steel); padding:4px 2px;
-  border-bottom:1px dashed #ffffff0a }
-#telemetry .trow b{ color:var(--bone) }
+  letter-spacing:.06em; color:var(--txt-2); padding:5px 2px;
+  border-bottom:1px solid rgba(255,255,255,.06) }
+#telemetry .trow b{ color:var(--bone); font-weight:600 }
 
 /* ============ ROYALGUARD QUEUE ============ */
-#rg{ position:fixed; right:12px; bottom:132px; z-index:40; width:286px;
-  border:1px solid var(--crimson); background:#0a0303cc; padding:11px;
-  backdrop-filter:blur(6px); transform:translateX(130%); transition:transform .5s }
+#rg{ position:fixed; right:12px; bottom:138px; z-index:40; width:286px;
+  border:1px solid rgba(225,0,0,.45); background:var(--mat-solid); padding:12px;
+  border-radius:14px; box-shadow:var(--shadow);
+  backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  transform:translateX(130%); transition:transform .5s }
 #rg.on{ transform:none }
-#rg h3{ font-size:10px; letter-spacing:.28em; color:#f88; margin-bottom:7px }
+#rg h3{ font-size:var(--fs-cap); font-weight:600; letter-spacing:.16em;
+  color:#ff9b9b; margin-bottom:7px }
 .hold{ font-size:11.5px; margin:5px 0; line-height:1.5 }
 .hold small{ color:var(--steel) }
-.hold button{ background:none; border:1px solid #ffffff22; color:var(--bone);
-  padding:3px 10px; font-size:10px; cursor:pointer; margin-right:6px }
-.hold button.ok{ border-color:var(--blood); color:var(--blood) }
-.hold button:hover{ background:#91000022 }
+.hold button{ background:rgba(255,255,255,.08); border:1px solid var(--hair-2);
+  color:var(--bone); font-family:var(--font); padding:4px 12px; font-size:10px;
+  font-weight:500; cursor:pointer; margin-right:6px; border-radius:6px;
+  transition:.15s }
+.hold button.ok{ border-color:rgba(225,0,0,.7); color:#ff8a8a;
+  background:rgba(145,0,0,.25) }
+.hold button:hover{ background:rgba(255,255,255,.15) }
+.hold button.ok:hover{ background:rgba(145,0,0,.4) }
 
 /* ============ VAULT ============ */
-#vault{ position:fixed; left:12px; bottom:132px; z-index:45; width:270px; display:none;
-  border:1px solid var(--crimson); background:#050303e0; padding:9px;
-  backdrop-filter:blur(6px) }
-#vault .vhead{ display:flex; justify-content:space-between; margin-bottom:7px }
-#vault-title{ font-size:9.5px !important; letter-spacing:.22em !important; color:var(--steel) }
-#vault-player{ aspect-ratio:16/9; background:#000 }
+#vault{ position:fixed; left:12px; bottom:138px; z-index:45; width:270px; display:none;
+  border:1px solid var(--hair); background:var(--mat-solid); padding:10px;
+  border-radius:14px; box-shadow:var(--shadow);
+  backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur) }
+#vault .vhead{ display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:7px; gap:8px }
+#vault-title{ font-size:9.5px !important; letter-spacing:.14em !important;
+  color:var(--txt-2) !important; background:var(--fill) !important;
+  border:1px solid var(--hair) !important; border-radius:6px !important;
+  padding:3px 8px !important }
+#vault-player{ aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden }
 #vault .vrow{ display:flex; gap:5px; margin-top:7px }
 #vault .vrow .tbtn{ padding:3px 7px; font-size:9px }
 
@@ -238,13 +330,29 @@ body.raw .core{ background:radial-gradient(circle,#ff0000aa,transparent 72%);
 .flash{ position:fixed; inset:0; z-index:70; display:flex; align-items:center;
   justify-content:center; pointer-events:none; opacity:0 }
 .flash.go{ animation:rankpop 1.5s ease-out }
-.flash span{ font-family:Georgia,serif; font-size:20vmin; color:var(--gold);
-  text-shadow:0 0 60px #c9a227 }
+.flash span{ font-family:var(--font); font-weight:800; font-size:20vmin;
+  color:var(--gold); text-shadow:0 0 60px #c9a227 }
 body.dt .flash.dtflash span{ color:var(--blood); text-shadow:0 0 70px var(--blood) }
 @keyframes rankpop{ 0%{opacity:0; transform:scale(.6)} 18%{opacity:1} 70%{opacity:1}
   100%{opacity:0; transform:scale(1.22)} }
 body.dt::before{ background:radial-gradient(circle at 50% 40%, #b40000e0 0%, #000 70%); }
 body.vergil .sigil{ text-shadow:0 0 18px var(--teal) }
+
+/* ============ GESTURE BADGE ============ */
+#gesture{ position:fixed; top:76px; left:50%; z-index:66; pointer-events:none;
+  display:flex; align-items:center; gap:8px; padding:8px 16px;
+  background:rgba(28,28,30,.82); border:1px solid var(--hair-2);
+  border-radius:999px; box-shadow:var(--shadow);
+  backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  font-size:14px; font-weight:600; letter-spacing:.02em; color:rgba(255,255,255,.95);
+  opacity:0; transform:translate(-50%,-8px) scale(.96);
+  transition:opacity .25s ease, transform .25s ease }
+#gesture.on{ opacity:1; transform:translate(-50%,0) scale(1) }
+#gesture .g-emo{ font-size:17px; line-height:1 }
+#gesture .g-name{ text-transform:capitalize }
+@media (prefers-reduced-motion: reduce){
+  #gesture{ transition:none }
+}
 </style>
 </head>
 <body>
@@ -276,6 +384,14 @@ body.vergil .sigil{ text-shadow:0 0 18px var(--teal) }
 
 <div id="hud">
   <div id="topbar">
+    <div class="traffic" title="Dante never logs out">
+      <button class="tl close" data-g="×" aria-label="Close"
+              onclick="log('<b>System:</b> close is a trap — the devil never logs out.','sys')"></button>
+      <button class="tl min" data-g="−" aria-label="Minimize"
+              onclick="log('<b>System:</b> minimize? And miss the style rank?','sys')"></button>
+      <button class="tl zoom" data-g="+" aria-label="Zoom"
+              onclick="log('<b>System:</b> already as big as your ambitions.','sys')"></button>
+    </div>
     <div class="brand">DANTE <b>·</b> DMC OS</div>
     <div class="chip"><span id="dot_cam" class="dot idle"></span><span id="txt_cam">CAM NO LINK</span></div>
     <div class="chip"><span id="dot_mic" class="dot idle"></span><span id="txt_mic">MIC NO LINK</span></div>
@@ -291,29 +407,38 @@ body.vergil .sigil{ text-shadow:0 0 18px var(--teal) }
       <span class="cm-label" id="cm-label">IDLE</span>
     </div>
     <div id="spacer"></div>
-    <button class="tbtn" onclick="toggleDT()">Devil Trigger</button>
-    <button class="tbtn" onclick="openVault('music')">♫ Music</button>
-    <button class="tbtn" onclick="openVault('lines')">🗣 Dante Lines</button>
-    <button class="tbtn" onclick="toggleTheme()">Vergil Mode</button>
-    <button class="tbtn" onclick="toggleMissionView()">🖥 Mission View</button>
-    <button class="tbtn" onclick="srank()">S-Rank</button>
-    <button class="tbtn" id="btn-sound" onclick="toggleSound()">🔊 SFX</button>
+    <div class="sw-wrap" title="Vergil Mode — blue devil">
+      <span class="sw-lbl">Vergil Mode</span>
+      <button class="sw" id="btn-vergil" onclick="toggleTheme()" aria-pressed="false"
+              aria-label="Vergil Mode"><i></i></button>
+    </div>
+    <div class="seg" role="group" aria-label="Dante controls">
+      <button class="tbtn" onclick="toggleDT()">Devil Trigger</button>
+      <button class="tbtn" onclick="openVault('music')">♫ Music</button>
+      <button class="tbtn" onclick="openVault('lines')">🗣 Lines</button>
+      <button class="tbtn" onclick="toggleMissionView()">🖥 Mission</button>
+      <button class="tbtn" onclick="srank()">S-Rank</button>
+      <button class="tbtn" id="btn-sound" onclick="toggleSound()">🔊 SFX</button>
+    </div>
   </div>
 
   <!-- MISSION VIEW: watch the agent's screen while it works -->
-  <div id="missionView" style="display:none;position:fixed;top:60px;right:14px;z-index:999;
-       background:#0a0a0a;border:1px solid var(--teal);border-radius:10px;padding:8px;">
-    <div style="font-size:10px;color:var(--teal);margin-bottom:4px">
+  <div id="missionView" style="display:none;position:fixed;top:74px;right:14px;z-index:999;
+       background:rgba(28,28,30,.92);border:1px solid rgba(255,255,255,.14);
+       border-radius:14px;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.6);
+       backdrop-filter:blur(34px) saturate(180%);-webkit-backdrop-filter:blur(34px) saturate(180%);">
+    <div style="font-size:10px;font-weight:600;color:var(--teal);margin-bottom:5px;
+         letter-spacing:.1em">
       🖥 MISSION VIEW — what the agent sees <span class="sys">(live, 2s refresh)</span></div>
     <div id="missionGoal" style="font-size:11px;color:var(--bone);margin:4px 0 6px"></div>
     <div id="missionPlan" style="font-size:10px;max-height:96px;overflow-y:auto;margin-bottom:6px"></div>
     <div id="missionBoard" style="font-size:9.5px;color:var(--steel);max-height:110px;overflow-y:auto;margin-bottom:6px"></div>
     <img id="missionImg" src="/hud/sparks/live.png" width="420"
-         style="border-radius:6px;display:block">
-    <div id="missionShotAge" style="font-size:9px;color:#666;letter-spacing:.12em;margin-top:4px"></div>
-    <div id="missionPh" style="display:none;padding:28px 12px;text-align:center;color:#666;font-size:10px;letter-spacing:.24em">
+         style="border-radius:8px;display:block;border:1px solid rgba(255,255,255,.1)">
+    <div id="missionShotAge" style="font-size:9px;color:#777;letter-spacing:.1em;margin-top:4px"></div>
+    <div id="missionPh" style="display:none;padding:28px 12px;text-align:center;color:#777;font-size:10px;letter-spacing:.2em">
       NO ACTIVE MISSION<br>
-      <span style="font-size:9px;color:#555;letter-spacing:.1em">the live screen appears only while a task is browsing</span></div>
+      <span style="font-size:9px;color:#555;letter-spacing:.08em">the live screen appears only while a task is browsing</span></div>
   </div>
 
   <div class="panel" style="padding:11px">
@@ -409,6 +534,11 @@ body.vergil .sigil{ text-shadow:0 0 18px var(--teal) }
 
 <div class="flash" id="rankflash"><span>S</span></div>
 <div class="flash dtflash" id="dtflash"><span>&#128532;</span></div>
+
+<!-- floating gesture badge — fed by the same /mic_flag poll as the activity flags -->
+<div id="gesture" role="status" aria-live="polite" aria-atomic="true">
+  <span class="g-emo">✋</span><span class="g-name">palm</span>
+</div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
@@ -534,6 +664,7 @@ function toggleDT(force){
 function toggleTheme(){
   THEME = THEME==='dante'?'vergil':'dante';
   document.body.classList.toggle('vergil',THEME==='vergil');
+  const sw=$('#btn-vergil'); if(sw) sw.setAttribute('aria-pressed', THEME==='vergil');
   fetch('/vergil',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({on:THEME==='vergil'})});   // voice follows the theme
   log(THEME==='vergil'
@@ -605,6 +736,7 @@ async function fetchState(){
     const r=await fetch('/state'); const d=await r.json();
     MODE=d.mode||'DEMO';
     DANTE_LINES={intro:d.special_line, dt:d.dt_line};
+    readGesture(d);                       // same gesture flag, other endpoint
     $('#model-name').textContent = d.devil_trigger?'DEVIL TRIGGER'
       :(MODE==='LIVE'?'FAST':'DEMO');
     const brainName = (d.brain==='nvidia'?'NVIDIA':(d.brain==='gemini'?'GEMINI':(d.brain==='openrouter'?'OPENROUTER':'')));
@@ -997,9 +1129,38 @@ window.addEventListener('keydown', e=>{
   if(e.key==='m'||e.key==='M'){ $('#vault').style.display==='none'
       ?openVault('music'):closeVault(); }
 });
+/* ================= GESTURE BADGE =================
+   Rides the existing /mic_flag poll — no second loop. When the payload carries
+   a `gesture` (server mirrors /tmp/dante_hud.json), a floating badge shows for
+   1.5s. Accepts both "palm" and "✋ palm". */
+const GESTURE_EMOJI = {palm:'✋', open:'✋', hand:'✋', wave:'👋',
+  fist:'✊', closed:'✊', punch:'✊',
+  up:'👍', thumbs_up:'👍', thumbsup:'👍', like:'👍',
+  peace:'✌️', point:'👉', pinch:'🤏', call:'🤙', ok:'👌', stop:'🖐'};
+let gestureLast=null, gestureTimer=null;
+function showGesture(g){
+  const el=$('#gesture'); if(!el||!g) return;
+  const parts=String(g).trim().split(/\s+/);
+  let emoji=parts[0], name=parts.slice(1).join(' ');
+  if(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u.test(emoji)){
+    name=emoji; emoji=GESTURE_EMOJI[name.toLowerCase()]||'✋';
+  }
+  el.querySelector('.g-emo').textContent=emoji;
+  el.querySelector('.g-name').textContent=name;
+  el.classList.add('on');
+  clearTimeout(gestureTimer);
+  gestureTimer=setTimeout(()=>el.classList.remove('on'),1500);
+}
+function readGesture(payload){
+  const g=payload&&(payload.gesture||(payload.activity&&payload.activity.gesture));
+  if(g){ if(g!==gestureLast){ gestureLast=g; showGesture(g); } }
+  else gestureLast=null;                 // field cleared → same gesture can re-show
+}
+
 /* global hotkey (Ctrl+Opt+A anywhere on the Mac): the Carbon helper POSTs
    /mic_push; each new count = one press = toggle. Works HUD-open or hidden.
-   Same poll carries real server tool activity (companion: ANALYZING SCREEN). */
+   Same poll carries real server tool activity (companion: ANALYZING SCREEN)
+   and the gesture flag. */
 let micPushSeen = 0;
 setInterval(async()=>{
   try{
@@ -1011,6 +1172,7 @@ setInterval(async()=>{
       CM.shotFresh = !!f.activity.shot_fresh;
       renderCompanion();
     }
+    readGesture(f);
   }catch(e){}
 }, 1200);
 setTimeout(()=>{ if(!booted && !introBusy) finishBoot(); }, 3600);

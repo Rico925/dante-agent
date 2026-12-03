@@ -44,8 +44,8 @@ PRIORITY = ["nvidia", "gemini", "openrouter"]
 
 
 class MissingKeyError(RuntimeError):
-    def __init__(self):
-        super().__init__(
+    def __init__(self, msg=None):
+        super().__init__(msg or
             "No brain key found — set NVIDIA_API_KEY, GEMINI_API_KEY "
             "or OPENROUTER_API_KEY in .env")
 

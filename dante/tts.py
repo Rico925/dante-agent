@@ -129,12 +129,30 @@ def generate(text: str, vergil: bool = False) -> tuple[bytes, str, str]:
 generate_bytes = generate
 
 
+_playing = None   # live afplay/ffplay handle — stop() kills it (palm gesture)
+
+
 def play(path: str):
-    if sys.platform == "darwin":
-        subprocess.run(["afplay", str(path)], check=False)
-    else:
-        subprocess.run(["ffplay", "-nodisp", "-autoexit", "-loglevel",
-                        "quiet", str(path)], check=False)
+    global _playing
+    cmd = (["afplay", str(path)] if sys.platform == "darwin" else
+           ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(path)])
+    _playing = subprocess.Popen(cmd)
+    try:
+        _playing.wait()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        _playing = None
+
+
+def stop():
+    """Kill current playback mid-line (hand-palm interrupt). Never raises."""
+    global _playing
+    try:
+        if _playing is not None and _playing.poll() is None:
+            _playing.terminate()
+    except Exception:
+        pass
 
 
 def speak(text: str) -> str:

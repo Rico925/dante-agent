@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import mcp_tools, tts
 from .brain import ask
-from .state import AgentState, ROOT
+from .state import AgentState, ROOT, load_config
 
 HUD_FLAG = Path("/tmp/dante_hud.json")
 

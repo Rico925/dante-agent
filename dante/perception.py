@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -50,17 +51,20 @@ def _get_face_app():
 
 
 _cap = None       # persistent camera handle — re-opening per poll is too slow
+_cap_lock = threading.Lock()   # watch (2 Hz) + gestures (15 Hz) share _cap;
+                               # concurrent read() on one handle tears frames
 
 
 def _grab_frame():
     import cv2
     global _cap
-    if _cap is None:
-        _cap = cv2.VideoCapture(0)
-    if not _cap.isOpened():
-        return None
-    ok, frame = _cap.read()
-    return frame if ok else None
+    with _cap_lock:
+        if _cap is None:
+            _cap = cv2.VideoCapture(0)
+        if not _cap.isOpened():
+            return None
+        ok, frame = _cap.read()
+        return frame if ok else None
 
 
 def face_match(threshold: float) -> bool:
@@ -102,6 +106,9 @@ def watch(state, poll_hz: int = 2, no_camera: bool = False):
     face_t = cfg["face_match_threshold"]
     voice_t = cfg["voice_match_threshold"]
     window = cfg["fusion_window_seconds"]
+    # voice_match is still a TODO stub (always False) — until a voiceprint is
+    # enrolled, fuse on face alone; otherwise abs(now-0) > window forever
+    has_voiceprint = (PROFILE_DIR / "voiceprint.npz").exists()
 
     face_seen_at = voice_seen_at = 0.0
     print("[dante.perception] watching… (enroll first for auto-detect)")
@@ -111,11 +118,21 @@ def watch(state, poll_hz: int = 2, no_camera: bool = False):
         if face_match(face_t):
             face_seen_at = now
             hud_update(live=True)
-        if voice_match(voice_t):
+        if has_voiceprint and voice_match(voice_t):
             voice_seen_at = now
+        # decay — a match older than the window stops counting (also lets
+        # MASTER_LEFT fire: face_seen_at previously never reset to 0)
+        if face_seen_at and now - face_seen_at > window:
+            face_seen_at = 0.0
+            hud_update(live=False)
+        if voice_seen_at and now - voice_seen_at > window:
+            voice_seen_at = 0.0
 
-        fused = abs(face_seen_at - voice_seen_at) <= window and now - max(
-            face_seen_at, voice_seen_at) < 5
+        if has_voiceprint:
+            fused = abs(face_seen_at - voice_seen_at) <= window and now - max(
+                face_seen_at, voice_seen_at) < 5
+        else:
+            fused = face_seen_at > 0   # face-only until a voiceprint exists
         if fused and not state.master_present:
             state.master_present = True
             yield "MASTER_DETECTED"

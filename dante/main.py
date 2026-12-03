@@ -33,7 +33,12 @@ def _handle_tool_calls(message, tool_calls):
 
 def converse(state: AgentState):
     """One listen-think-speak cycle. Returns False to exit."""
-    text = stt.listen(seconds=6)
+    try:
+        text = stt.listen(seconds=6)
+    except Exception as e:
+        # mic denied / faster-whisper missing — say so, never kill the loop
+        print(f"[dante] STT unavailable ({e.__class__.__name__}: {e})")
+        return True
     if not text:
         return True
     if text.lower().strip() in {"quit", "goodbye", "jackpot out"}:
@@ -76,6 +81,12 @@ def main():
     _greet()
 
     from .perception import watch
+    from . import gestures
+    if not args.no_camera:
+        try:
+            gestures.start()               # best-effort: no model -> quiet off
+        except Exception as e:
+            print(f"[dante] gestures unavailable ({e.__class__.__name__})")
     for event in watch(state, no_camera=args.no_camera):
         if event == "MASTER_DETECTED":
             first = state.should_fire_dt_today()
@@ -84,6 +95,8 @@ def main():
             state.mark_dt_fired()
             alive = True
             while alive:
+                if gestures.take_pending() == "Victory":
+                    devil_trigger.fire(state, first_of_day=False)
                 alive = converse(state)
             state.master_present = False
             print("[dante] Master left. Back to idle.")
