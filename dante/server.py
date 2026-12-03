@@ -362,8 +362,12 @@ def persona_final_reply(text: str):
                    text, re.I):
         topic = re.sub(r"[?!.]+$", "", text.strip())
         topic = re.sub(r"\b(news|breaking|headlines|latest|today|about|tell|me|"
-                       r"the|what'?s|happening|what happened|any|on|now|with|"
-                       r"for|there)\b", " ", topic, flags=re.I)
+                       r"the|what happened|what'?s|what|is|happening|any|on|now|"
+                       r"with|for|there|in|dante|vergil|hey|hello|please)\b", " ",
+                       topic, flags=re.I)
+        # wake names/punctuation left behind would make Google News search the
+        # *name* ("Dante") and return obituaries & academy newsletters
+        topic = re.sub(r"[^A-Za-z0-9 ]", " ", topic)
         topic = " ".join(topic.split())[:60]
         raw = mcp_tools.dispatch("news_now", {"topic": topic})
         try:
